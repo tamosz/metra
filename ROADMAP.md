@@ -47,7 +47,7 @@ A balance simulator for Royals staff and community. Every number traces back to 
 - Combo sub-skill DPS breakdowns: expandable breakdown for composite skills (Bucc, Shadower, etc.)
 - Party DPS modeling: party builder with shared buff contributions (SE, SI), total party DPS, class swap analysis
 - Variant class cleanup: weapon variants hidden from party roster, only shown in rankings
-- Deployed at: https://tomeblog.com/metra
+- Deployed at: https://metra.tomeblog.com
 
 ## Phase 2: Interactive UX
 
