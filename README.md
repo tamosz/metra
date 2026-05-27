@@ -4,7 +4,7 @@ DPS calculator for Royals.
 
 Punch in a class, toggle buffs, and see where things land. Useful for balance discussions or just figuring out what to upgrade next.
 
-**Live site:** [tomeblog.com/metra](https://tomeblog.com/metra)
+**Live site:** [metra.tomeblog.com](https://metra.tomeblog.com)
 
 ## What You Can Do
 
@@ -58,6 +58,12 @@ Pre-commit hooks handle this automatically.
 ### Stack
 
 TypeScript, Vitest, React + Vite, Playwright. Engine runs via tsx, no build step.
+
+### Deploy
+
+`web/` deploys to Cloudflare Pages on push to `main` via the connected Git integration.
+Build command: `cd web && npm ci && npm run build`. Output directory: `web/dist`.
+Custom domain: `metra.tomeblog.com`.
 
 ## Acknowledgments
 
