@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { writeFileSync, mkdtempSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { loadProposal, parseTargetsFlag, main } from './cli.js';
+import { loadProposal, parseCliArgs, USAGE, main } from './cli.js';
 
 describe('loadProposal', () => {
   function withTempFile(filename: string, content: string): string {
@@ -54,9 +54,89 @@ describe('loadProposal', () => {
   });
 });
 
-describe('main error handling', () => {
+describe('parseCliArgs', () => {
+  it('returns defaults when no flags are provided', () => {
+    expect(parseCliArgs([])).toEqual({
+      help: false,
+      audit: false,
+      uncapped: false,
+      bullseyeOff: false,
+      targetCount: undefined,
+      kbConfig: undefined,
+      proposalPath: undefined,
+    });
+  });
+
+  it('parses all supported flags and positional proposal path', () => {
+    const parsed = parseCliArgs([
+      '--audit',
+      '--uncapped',
+      '--no-bullseye',
+      '--targets', '6',
+      '--kb',
+      '--kb-interval', '2.0',
+      '--kb-accuracy', '270',
+      'proposals/test.json',
+    ]);
+    expect(parsed).toEqual({
+      help: false,
+      audit: true,
+      uncapped: true,
+      bullseyeOff: true,
+      targetCount: 6,
+      kbConfig: { bossAttackInterval: 2.0, bossAccuracy: 270 },
+      proposalPath: 'proposals/test.json',
+    });
+  });
+
+  it('uses default KB interval and accuracy when --kb is passed alone', () => {
+    const parsed = parseCliArgs(['--kb']);
+    expect(parsed.kbConfig).toEqual({ bossAttackInterval: 1.5, bossAccuracy: 250 });
+  });
+
+  it('supports --help and -h', () => {
+    expect(parseCliArgs(['--help']).help).toBe(true);
+    expect(parseCliArgs(['-h']).help).toBe(true);
+  });
+
+  it('throws on unknown flags', () => {
+    expect(() => parseCliArgs(['--taargets', '6'])).toThrow(/Unknown option/);
+  });
+
+  it('floors fractional --targets values', () => {
+    expect(parseCliArgs(['--targets', '6.7']).targetCount).toBe(6);
+  });
+
+  it('throws on missing or invalid --targets values', () => {
+    expect(() => parseCliArgs(['--targets'])).toThrow();
+    expect(() => parseCliArgs(['--targets', 'abc'])).toThrow(/positive integer/);
+    expect(() => parseCliArgs(['--targets', '0'])).toThrow(/positive integer/);
+    expect(() => parseCliArgs(['--targets', '-1'])).toThrow(/ambiguous/);
+    expect(() => parseCliArgs(['--targets=-1'])).toThrow(/positive integer/);
+  });
+
+  it('throws on invalid --kb-interval and --kb-accuracy values', () => {
+    expect(() => parseCliArgs(['--kb', '--kb-interval', '0'])).toThrow(/positive number/);
+    expect(() => parseCliArgs(['--kb', '--kb-interval', '-2'])).toThrow(/ambiguous/);
+    expect(() => parseCliArgs(['--kb', '--kb-interval=-2'])).toThrow(/positive number/);
+    expect(() => parseCliArgs(['--kb', '--kb-accuracy', '0'])).toThrow(/positive integer/);
+    expect(() => parseCliArgs(['--kb', '--kb-accuracy', 'abc'])).toThrow(/positive integer/);
+  });
+});
+
+describe('main', () => {
   const origArgv = process.argv;
-  afterEach(() => { process.argv = origArgv; });
+  afterEach(() => {
+    process.argv = origArgv;
+    vi.restoreAllMocks();
+  });
+
+  it('prints usage and exits early when --help is provided', () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    process.argv = ['node', 'cli.ts', '--help'];
+    main();
+    expect(logSpy).toHaveBeenCalledWith(USAGE);
+  });
 
   it('throws when given a nonexistent proposal path', () => {
     process.argv = ['node', 'cli.ts', '/nonexistent/proposal.json'];
@@ -66,45 +146,5 @@ describe('main error handling', () => {
   it('throws when --targets has an invalid value', () => {
     process.argv = ['node', 'cli.ts', '--targets', 'abc'];
     expect(() => main()).toThrow(/positive integer/);
-  });
-});
-
-describe('parseTargetsFlag', () => {
-  const origArgv = process.argv;
-  afterEach(() => { process.argv = origArgv; });
-
-  it('returns undefined when no --targets flag', () => {
-    process.argv = ['node', 'cli.ts'];
-    expect(parseTargetsFlag()).toBeUndefined();
-  });
-
-  it('returns parsed number for valid input', () => {
-    process.argv = ['node', 'cli.ts', '--targets', '6'];
-    expect(parseTargetsFlag()).toBe(6);
-  });
-
-  it('floors fractional values', () => {
-    process.argv = ['node', 'cli.ts', '--targets', '6.7'];
-    expect(parseTargetsFlag()).toBe(6);
-  });
-
-  it('throws on missing value after --targets', () => {
-    process.argv = ['node', 'cli.ts', '--targets'];
-    expect(() => parseTargetsFlag()).toThrow(/positive integer/);
-  });
-
-  it('throws on non-numeric value', () => {
-    process.argv = ['node', 'cli.ts', '--targets', 'abc'];
-    expect(() => parseTargetsFlag()).toThrow(/positive integer/);
-  });
-
-  it('throws on zero', () => {
-    process.argv = ['node', 'cli.ts', '--targets', '0'];
-    expect(() => parseTargetsFlag()).toThrow(/positive integer/);
-  });
-
-  it('throws on negative value', () => {
-    process.argv = ['node', 'cli.ts', '--targets', '-1'];
-    expect(() => parseTargetsFlag()).toThrow(/positive integer/);
   });
 });

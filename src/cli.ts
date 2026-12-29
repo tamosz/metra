@@ -1,5 +1,7 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { parseArgs } from 'node:util';
 import {
   loadWeapons,
   loadAttackSpeed,
@@ -16,6 +18,28 @@ import { renderAsciiChart } from './report/ascii-chart.js';
 import { analyzeBalance } from './audit/analyze.js';
 import { formatAuditReport } from './audit/format.js';
 
+export const USAGE = `Usage: npm run simulate -- [options] [proposal.json]
+
+Options:
+  --audit                Append statistical balance audit report
+  --uncapped             Show uncapped DPS (ignore 199,999 damage cap)
+  --no-bullseye          Disable Corsair Bullseye multiplier
+  --targets <N>          Simulate multi-target training with N mobs
+  --kb                   Enable experimental knockback uptime modeling
+  --kb-interval <sec>    Boss attack interval in seconds (default: 1.5)
+  --kb-accuracy <num>    Boss accuracy (default: 250)
+  -h, --help             Show this help message`;
+
+export interface CliOptions {
+  help: boolean;
+  audit: boolean;
+  uncapped: boolean;
+  bullseyeOff: boolean;
+  targetCount: number | undefined;
+  kbConfig: { bossAttackInterval: number; bossAccuracy: number } | undefined;
+  proposalPath: string | undefined;
+}
+
 export function loadProposal(path: string) {
   const fullPath = resolve(path);
   let raw: unknown;
@@ -28,52 +52,71 @@ export function loadProposal(path: string) {
   return validateProposal(raw);
 }
 
-export function parseTargetsFlag(): number | undefined {
-  const idx = process.argv.indexOf('--targets');
-  if (idx === -1) return undefined;
-  const val = Number(process.argv[idx + 1]);
-  if (!Number.isFinite(val) || val < 1) {
-    throw new Error('--targets requires a positive integer (e.g., --targets 6)');
-  }
-  return Math.floor(val);
-}
+export function parseCliArgs(argv: string[] = process.argv.slice(2)): CliOptions {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: {
+      audit: { type: 'boolean', default: false },
+      uncapped: { type: 'boolean', default: false },
+      'no-bullseye': { type: 'boolean', default: false },
+      targets: { type: 'string' },
+      kb: { type: 'boolean', default: false },
+      'kb-interval': { type: 'string' },
+      'kb-accuracy': { type: 'string' },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+    allowPositionals: true,
+    strict: true,
+  });
 
-export function parseKbFlags(): { bossAttackInterval: number; bossAccuracy: number } | undefined {
-  if (!process.argv.includes('--kb')) return undefined;
-  const intervalIdx = process.argv.indexOf('--kb-interval');
-  const accuracyIdx = process.argv.indexOf('--kb-accuracy');
-  const interval = intervalIdx !== -1 ? Number(process.argv[intervalIdx + 1]) : 1.5;
-  const accuracy = accuracyIdx !== -1 ? Number(process.argv[accuracyIdx + 1]) : 250;
-  if (!Number.isFinite(interval) || interval <= 0) {
-    throw new Error('--kb-interval requires a positive number (e.g., --kb-interval 1.5)');
+  let targetCount: number | undefined;
+  if (values.targets !== undefined) {
+    const val = Number(values.targets);
+    if (!Number.isFinite(val) || val < 1) {
+      throw new Error('--targets requires a positive integer (e.g., --targets 6)');
+    }
+    targetCount = Math.floor(val);
   }
-  if (!Number.isFinite(accuracy) || accuracy < 1) {
-    throw new Error('--kb-accuracy requires a positive integer (e.g., --kb-accuracy 250)');
+
+  let kbConfig: { bossAttackInterval: number; bossAccuracy: number } | undefined;
+  if (values.kb) {
+    const interval = values['kb-interval'] !== undefined ? Number(values['kb-interval']) : 1.5;
+    const accuracy = values['kb-accuracy'] !== undefined ? Number(values['kb-accuracy']) : 250;
+    if (!Number.isFinite(interval) || interval <= 0) {
+      throw new Error('--kb-interval requires a positive number (e.g., --kb-interval 1.5)');
+    }
+    if (!Number.isFinite(accuracy) || accuracy < 1) {
+      throw new Error('--kb-accuracy requires a positive integer (e.g., --kb-accuracy 250)');
+    }
+    kbConfig = { bossAttackInterval: interval, bossAccuracy: accuracy };
   }
-  return { bossAttackInterval: interval, bossAccuracy: accuracy };
+
+  return {
+    help: values.help ?? false,
+    audit: values.audit ?? false,
+    uncapped: values.uncapped ?? false,
+    bullseyeOff: values['no-bullseye'] ?? false,
+    targetCount,
+    kbConfig,
+    proposalPath: positionals[0],
+  };
 }
 
 export function main() {
-  const auditFlag = process.argv.includes('--audit');
-  const uncapped = process.argv.includes('--uncapped');
-  const bullseyeOff = process.argv.includes('--no-bullseye');
-  const targetCount = parseTargetsFlag();
-  const kbConfig = parseKbFlags();
+  const {
+    help,
+    audit: auditFlag,
+    uncapped,
+    bullseyeOff,
+    targetCount,
+    kbConfig,
+    proposalPath,
+  } = parseCliArgs();
 
-  // Filter out flags and their values to get positional args (proposal paths)
-  const skipValues = new Set<string>();
-  const flagsWithValues = ['--targets', '--kb-interval', '--kb-accuracy'];
-  for (const flag of flagsWithValues) {
-    const idx = process.argv.indexOf(flag);
-    if (idx !== -1 && process.argv[idx + 1]) {
-      skipValues.add(process.argv[idx + 1]);
-    }
+  if (help) {
+    console.log(USAGE);
+    return;
   }
-  const positionalArgs = process.argv
-    .slice(2)
-    .filter((arg: string) => !arg.startsWith('--'))
-    .filter((arg: string) => !skipValues.has(arg));
-  const proposalPath = positionalArgs[0];
 
   // Load game data
   const gameData = {
@@ -120,7 +163,7 @@ export function main() {
     );
 
     const displayResults = uncapped
-      ? results.map(r => ({
+      ? results.map((r) => ({
           ...r,
           dps: { ...r.dps, dps: r.dps.uncappedDps },
         }))
@@ -163,9 +206,12 @@ export function main() {
   console.log(report);
 }
 
-try {
-  main();
-} catch (err: unknown) {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
+const isMain = process.argv[1] != null && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+if (isMain) {
+  try {
+    main();
+  } catch (err: unknown) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
 }
