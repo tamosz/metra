@@ -9,7 +9,7 @@ on:
 jobs:
   review:
     if: github.event_name == 'pull_request'
-    runs-on: arc-ci
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
@@ -35,7 +35,7 @@ jobs:
             Only post GitHub comments - don't submit review text as messages.
 
   check:
-    runs-on: arc-ci
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 

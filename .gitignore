@@ -6,3 +6,5 @@ web/node_modules/
 .worktrees/
 .claude/worktrees/
 docs/plans/
+.firebase/
+firebase-debug*.log
