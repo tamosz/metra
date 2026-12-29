@@ -119,7 +119,14 @@ export function RankingTable({
     if (!classEntry) return null;
     const [classKey, classData] = classEntry;
 
-    const subSkills = classData.skills.filter(s => s.comboGroup === comboGroupName);
+    let subSkills = classData.skills.filter((s) => s.comboGroup === comboGroupName);
+    if (subSkills.length === 0) {
+      const rotation = classData.mixedRotations?.find((r) => r.name === comboGroupName);
+      if (rotation) {
+        const componentNames = new Set(rotation.components.map((c) => c.skill));
+        subSkills = classData.skills.filter((s) => componentNames.has(s.name));
+      }
+    }
     if (subSkills.length === 0) return null;
 
     return subSkills.map(skill => {

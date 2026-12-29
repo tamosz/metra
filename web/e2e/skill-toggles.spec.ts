@@ -14,7 +14,7 @@ function groupMenu(page: Page) {
 
 async function openSkillsMenu(page: Page) {
   if (!(await groupMenu(page).isVisible())) {
-    const trigger = page.locator('div', { has: page.locator('span', { hasText: /^Skills$/ }) }).locator('button').first();
+    const trigger = page.getByText('Skills', { exact: true }).locator('xpath=following-sibling::div/button');
     await trigger.click();
     await expect(groupMenu(page)).toBeVisible();
   }

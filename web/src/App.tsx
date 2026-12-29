@@ -83,9 +83,13 @@ function AppContent() {
     }
   });
   useEffect(() => {
-    if (loadedFromUrl.current) return;
-    loadedFromUrl.current = true;
-    initFromUrlRef.current();
+    if (!loadedFromUrl.current) {
+      loadedFromUrl.current = true;
+      initFromUrlRef.current();
+    }
+    const handleHashChange = () => initFromUrlRef.current();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useFilterPermalink(filters);
