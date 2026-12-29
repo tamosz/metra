@@ -1,6 +1,7 @@
 name: Deploy Metra
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -8,32 +9,29 @@ on:
 
 jobs:
   deploy:
-    runs-on: arc-k3s
-    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     environment: production
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
 
-      - name: Determine target slot
-        id: slot
-        run: |
-          ACTIVE=$(kubectl get svc metra -n tomeblog -o jsonpath='{.spec.selector.slot}')
-          if [ "$ACTIVE" = "blue" ]; then
-            echo "target=green" >> "$GITHUB_OUTPUT"
-          else
-            echo "target=blue" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
 
-      - name: Build container image
-        run: nerdctl --address /run/containerd/containerd.sock --namespace k8s.io build --platform linux/arm64 -t tomeblog/metra:${{ steps.slot.outputs.target }} -f web/Dockerfile .
+      - run: npm ci
+      - run: cd web && npm ci && npx vite build
 
-      - name: Deploy to inactive slot
-        run: |
-          kubectl set image deployment/metra-${{ steps.slot.outputs.target }} metra=tomeblog/metra:${{ steps.slot.outputs.target }} -n tomeblog
-          kubectl rollout restart deployment/metra-${{ steps.slot.outputs.target }} -n tomeblog
-          kubectl rollout status deployment/metra-${{ steps.slot.outputs.target }} -n tomeblog --timeout=120s
-
-      - name: Switch traffic
-        run: kubectl patch svc metra -n tomeblog -p '{"spec":{"selector":{"slot":"${{ steps.slot.outputs.target }}"}}}'
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TOMEBLOG }}
+          channelId: live
+          projectId: tomeblog
+          target: metra

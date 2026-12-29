@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "tomeblog"
+  },
+  "targets": {
+    "tomeblog": {
+      "hosting": {
+        "metra": ["tomeblog-metra"]
+      }
+    }
+  }
+}
