@@ -1,4 +1,4 @@
-import { BlockMath, InlineMath } from 'react-katex';
+import { BlockMath, InlineMath } from './Math.js';
 import { discoveredData } from '../../data/bundle.js';
 
 interface KnockbackModelingSectionProps {

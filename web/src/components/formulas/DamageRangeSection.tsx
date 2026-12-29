@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BlockMath, InlineMath } from 'react-katex';
+import { BlockMath, InlineMath } from './Math.js';
 import { FormulaTabs } from './FormulaTabs.js';
 
 function StandardFormula() {
