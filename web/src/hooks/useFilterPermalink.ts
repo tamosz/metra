@@ -5,6 +5,17 @@ import { buildFilterState } from '../utils/filter-state.js';
 
 export function useFilterPermalink(controls: SimulationFiltersContextType): void {
   const initialized = useRef(false);
+  const {
+    buffOverrides,
+    elementModifiers,
+    kbEnabled,
+    bossAttackInterval,
+    bossAccuracy,
+    targetCount,
+    capEnabled,
+    activeGroups,
+    breakdownEnabled,
+  } = controls;
 
   useEffect(() => {
     if (!initialized.current) {
@@ -12,21 +23,31 @@ export function useFilterPermalink(controls: SimulationFiltersContextType): void
       return;
     }
 
-    const state = buildFilterState(controls);
+    const state = buildFilterState({
+      buffOverrides,
+      elementModifiers,
+      kbEnabled,
+      bossAttackInterval,
+      bossAccuracy,
+      targetCount,
+      capEnabled,
+      activeGroups,
+      breakdownEnabled,
+    });
     if (Object.keys(state).length === 0) {
       clearFilterFromUrl();
     } else {
       setFilterInUrl(state);
     }
   }, [
-    controls.buffOverrides,
-    controls.elementModifiers,
-    controls.kbEnabled,
-    controls.bossAttackInterval,
-    controls.bossAccuracy,
-    controls.targetCount,
-    controls.capEnabled,
-    controls.activeGroups,
-    controls.breakdownEnabled,
+    buffOverrides,
+    elementModifiers,
+    kbEnabled,
+    bossAttackInterval,
+    bossAccuracy,
+    targetCount,
+    capEnabled,
+    activeGroups,
+    breakdownEnabled,
   ]);
 }

@@ -158,6 +158,7 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
   }));
 
   useEffect(() => {
+    const rafs = rafsRef.current;
     if (!animation || animation.prefersReducedMotion || editComparison || showStacked) {
       interpolatedRef.current = new Map(baseChartData.map((d) => [d.uid, d.dps]));
       return;
@@ -182,18 +183,18 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
         interpolatedRef.current.set(d.uid, Math.round(from + (to - from) * progress));
         forceRender((n) => n + 1);
         if (progress < 1) {
-          rafsRef.current.set(d.uid, requestAnimationFrame(step));
+          rafs.set(d.uid, requestAnimationFrame(step));
         }
       };
 
-      const existingRaf = rafsRef.current.get(d.uid);
+      const existingRaf = rafs.get(d.uid);
       if (existingRaf) cancelAnimationFrame(existingRaf);
-      rafsRef.current.set(d.uid, requestAnimationFrame(step));
+      rafs.set(d.uid, requestAnimationFrame(step));
     }
 
     return () => {
-      for (const id of rafsRef.current.values()) cancelAnimationFrame(id);
-      rafsRef.current.clear();
+      for (const id of rafs.values()) cancelAnimationFrame(id);
+      rafs.clear();
     };
   }, [baseChartData, animation, editComparison, showStacked]);
 

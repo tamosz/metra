@@ -6,7 +6,7 @@ echo ""
 # --- Lint checks (fast, catch style/correctness issues early) ---
 
 echo "==> Lint (engine)"
-npx eslint src/ scripts/
+npx eslint --max-warnings=0 src/ scripts/ packages/engine/src/
 if [ $? -ne 0 ]; then
   echo ""
   echo "Pre-commit hook failed: engine lint"
@@ -16,7 +16,7 @@ fi
 echo ""
 
 echo "==> Lint (web)"
-(cd web && npx eslint src/)
+(cd web && npx eslint --max-warnings=0 src/)
 if [ $? -ne 0 ]; then
   echo ""
   echo "Pre-commit hook failed: web lint"

@@ -37,21 +37,43 @@ export function useFilterPresets(): FilterPresetsState {
     [activePresetId, presets],
   );
 
+  const {
+    buffOverrides,
+    elementModifiers,
+    kbEnabled,
+    bossAttackInterval,
+    bossAccuracy,
+    targetCount,
+    capEnabled,
+    activeGroups,
+    breakdownEnabled,
+  } = controls;
+
   const isDirty = useMemo(() => {
     if (!activePreset) return false;
-    const current = buildFilterState(controls);
+    const current = buildFilterState({
+      buffOverrides,
+      elementModifiers,
+      kbEnabled,
+      bossAttackInterval,
+      bossAccuracy,
+      targetCount,
+      capEnabled,
+      activeGroups,
+      breakdownEnabled,
+    });
     return !filterStatesEqual(current, activePreset.state);
   }, [
     activePreset,
-    controls.buffOverrides,
-    controls.elementModifiers,
-    controls.kbEnabled,
-    controls.bossAttackInterval,
-    controls.bossAccuracy,
-    controls.targetCount,
-    controls.capEnabled,
-    controls.activeGroups,
-    controls.breakdownEnabled,
+    buffOverrides,
+    elementModifiers,
+    kbEnabled,
+    bossAttackInterval,
+    bossAccuracy,
+    targetCount,
+    capEnabled,
+    activeGroups,
+    breakdownEnabled,
   ]);
 
   const applyState = useCallback(

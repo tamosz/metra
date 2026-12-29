@@ -118,6 +118,8 @@ describe('usePartySimulation', () => {
       bundleMocks.discoveredData.classDataMap,
       bundleMocks.discoveredData.builds,
       bundleMocks.gameData,
+      6,
+      { excluded: ['hero-axe', 'hero-st', 'paladin-bw'] },
     );
     expect(engineMocks.findOptimalParty).toHaveBeenNthCalledWith(
       2,
@@ -125,11 +127,13 @@ describe('usePartySimulation', () => {
       bundleMocks.discoveredData.builds,
       bundleMocks.gameData,
       6,
-      { excluded: ['bowmaster', 'marksman', 'bucc'] },
+      { excluded: ['bowmaster', 'marksman', 'bucc', 'hero-axe', 'hero-st', 'paladin-bw'] },
     );
   });
 
-  it('computes sorted slot swap options from supported classes only', () => {
+  it('computes sorted slot swap options excluding variant classes', () => {
+    bundleMocks.discoveredData.classDataMap.set('hero-axe', { className: 'Hero (Axe)' });
+    bundleMocks.discoveredData.builds.set('hero-axe', { className: 'Hero (Axe)' });
     engineMocks.computeBuffAttribution.mockReturnValue(
       makePartyResult(['hero', 'bowmaster'], 1000),
     );

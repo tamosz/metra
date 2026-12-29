@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { CharacterBuild } from '@metra/engine';
 import { runSimulation } from '@engine/proposals/simulate.js';
 import type { SimulationConfig } from '@engine/proposals/simulate.js';
 import type { ScenarioResult } from '@engine/proposals/types.js';
@@ -43,22 +44,33 @@ export function usePowerScaling(options: {
   const { targetCount, elementModifiers, buffOverrides, kbConfig, efficiencyOverrides } = simOptions;
 
   return useMemo(() => {
-    const { classNames, classDataMap, builds } = discoveredData;
+    const { classNames, classDataMap } = discoveredData;
 
+    const physicalClassSlugs = classNames.filter(
+      (slug) => allClassBases.get(slug)?.category === 'physical',
+    );
     const physicalClassNames = new Set<string>();
-    for (const base of allClassBases.values()) {
-      if (base.category === 'physical') physicalClassNames.add(base.className);
+    for (const slug of physicalClassSlugs) {
+      const base = allClassBases.get(slug);
+      if (base) physicalClassNames.add(base.className);
     }
 
-    const scenarios = buildScenarios(simOptions);
-    const config: SimulationConfig = { classes: classNames, scenarios };
+    const scenarios = buildScenarios({
+      targetCount,
+      elementModifiers,
+      buffOverrides,
+      kbConfig,
+      efficiencyOverrides,
+    });
+    const config: SimulationConfig = { classes: physicalClassSlugs, scenarios };
 
     const allLevelResults: { level: number; results: ScenarioResult[] }[] = [];
 
     for (const level of POWER_LEVELS) {
-      const scaledBuilds = new Map(builds);
-      for (const [slug, base] of allClassBases.entries()) {
-        if (base.category === 'physical') {
+      const scaledBuilds = new Map<string, CharacterBuild>();
+      for (const slug of physicalClassSlugs) {
+        const base = allClassBases.get(slug);
+        if (base) {
           scaledBuilds.set(slug, computeBuildAtPowerLevel(base, level / 100));
         }
       }

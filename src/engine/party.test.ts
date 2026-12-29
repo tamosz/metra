@@ -262,6 +262,93 @@ describe('simulateParty', () => {
     const result = simulateParty(party, classDataMap, gearTemplates, gameData);
     expect(result.members[0].skillName).toBe('Visible Skill');
   });
+
+  it('prefers headline mixed rotations over non-headline single skills', () => {
+    const classDataWithMixed = makeClassData({
+      skills: [
+        {
+          name: 'Cannon',
+          basePower: 380,
+          multiplier: 1,
+          hitCount: 1,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          headline: false,
+        },
+        {
+          name: 'Rapid Fire',
+          basePower: 200,
+          multiplier: 1,
+          hitCount: 1,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          headline: false,
+        },
+      ],
+      mixedRotations: [
+        {
+          name: 'Cannon + RF',
+          description: 'Test mixed rotation',
+          components: [
+            { skill: 'Cannon', weight: 0.8 },
+            { skill: 'Rapid Fire', weight: 0.2 },
+          ],
+        },
+      ],
+    });
+
+    const party: Party = {
+      name: 'test',
+      members: [{ className: 'hero' }],
+    };
+    const classDataMap = new Map([['hero', classDataWithMixed]]);
+    const gearTemplates = new Map([['hero', makeBuild()]]);
+
+    const result = simulateParty(party, classDataMap, gearTemplates, gameData);
+    expect(result.members[0].skillName).toBe('Cannon + RF');
+
+    // Verify weighted DPS matches 0.8 * Cannon + 0.2 * Rapid Fire
+    const cannonOnly = simulateParty(
+      party,
+      new Map([['hero', makeClassData({ skills: [classDataWithMixed.skills[0]] })]]),
+      gearTemplates,
+      gameData,
+    ).members[0].dps;
+    const rfOnly = simulateParty(
+      party,
+      new Map([['hero', makeClassData({ skills: [classDataWithMixed.skills[1]] })]]),
+      gearTemplates,
+      gameData,
+    ).members[0].dps;
+    expect(result.members[0].dps).toBeCloseTo(cannonOnly * 0.8 + rfOnly * 0.2, 5);
+  });
+
+  it('populates soloBaseline using only self-provided buffs', () => {
+    const heroData = makeClassData();
+    const archerData = makeArcherClassData();
+    const classDataMap = new Map([
+      ['hero', heroData],
+      ['bowmaster', archerData],
+    ]);
+    const gearTemplates = new Map([
+      ['hero', makeBuild({ sharpEyes: false })],
+      ['bowmaster', makeArcherBuild()],
+    ]);
+
+    const result = simulateParty(
+      { name: 'test', members: [{ className: 'hero' }, { className: 'bowmaster' }] },
+      classDataMap,
+      gearTemplates,
+      gameData,
+    );
+    const hero = result.members.find((m) => m.className === 'hero')!;
+    const archer = result.members.find((m) => m.className === 'bowmaster')!;
+    // Hero gets SE from archer, so party DPS > soloBaseline (no SE)
+    expect(hero.soloBaseline).toBeGreaterThan(0);
+    expect(hero.dps).toBeGreaterThan(hero.soloBaseline);
+    // Bowmaster provides SE to itself, so soloBaseline equals party DPS (no SI impact here)
+    expect(archer.soloBaseline).toBeCloseTo(archer.dps, 5);
+  });
 });
 
 // ── computeBuffAttribution ────────────────────────────────────────────────────

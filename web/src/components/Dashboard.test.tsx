@@ -1,5 +1,17 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import type { ReactNode } from 'react';
+
+vi.mock('recharts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('recharts')>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactNode }) => (
+      <div style={{ width: 800, height: 400 }}>{children}</div>
+    ),
+  };
+});
+
 import { Dashboard } from './Dashboard.js';
 import type { SimulationData } from '../hooks/useSimulation.js';
 import { SimulationFiltersProvider } from '../context/SimulationFiltersContext.js';

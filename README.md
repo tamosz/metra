@@ -8,12 +8,14 @@ Punch in a class, toggle buffs, and see where things land. Useful for balance di
 
 ## What You Can Do
 
-- DPS rankings across all classes at standardized gear
-- Toggle stuff on and off. SE, Echo, SI, knockback, multi-target, element modifiers.
-- Build explorer. Tweak gear and stats, see DPS update live, figure out what to upgrade next.
-- Propose balance changes and get before/after comparisons with rank shifts.
-- BBCode export for forum posts.
-- Shareable URLs for builds and comparisons.
+- DPS rankings across 15 class/weapon variants at standardized gear
+- Toggle stuff on and off: SE, Echo, SI, MW, Attack Potion, Bullseye, knockback, multi-target, element modifiers, damage cap.
+- Edit mode directly on the rankings dashboard with ghost bars, rank deltas, URL sharing, and Markdown/BBCode export.
+- CSV export of filtered simulation results.
+- Gear assumptions breakdown and physical scaling curve.
+- Party builder with shared buff attribution, slot swap analysis, and optimal party tier list.
+- Formula reference page with LaTeX rendering.
+- Shareable URLs for filters, edits, and party compositions.
 
 ## Development
 
@@ -39,12 +41,12 @@ npm run setup
 
 ### Project Structure
 
-- `data/` - game data as JSON. Skills, gear templates, weapons, attack speeds. One file per class.
-- `src/engine/` - the math. Damage formulas, crit, attack speed, DPS, knockback.
+- `data/` - game data as JSON. Skills, gear templates, weapons, attack speeds. One file per class/weapon variant.
+- `packages/engine/` - `@metra/engine` pure simulation math and shared gear resolver (browser- and Node-safe).
 - `src/proposals/` - apply changes, run simulations, compare before/after.
 - `src/report/` - markdown, BBCode, ASCII charts.
 - `src/audit/` - outlier detection.
-- `web/` - React + Vite SPA, separate package.json.
+- `web/` - React + Vite SPA hosted on Firebase Hosting, separate package.json.
 
 ### Tests
 

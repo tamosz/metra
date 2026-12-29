@@ -70,6 +70,7 @@ export { calculateBuildDps, type SkillDpsRow, type BuildDpsResult } from './buil
 // Party simulation
 export {
   resolvePartyBuffs,
+  evaluateMemberBestSkill,
   simulateParty,
   computeBuffAttribution,
   type PartyMember,
@@ -85,6 +86,18 @@ export {
   type OptimizationConstraints,
   type OptimizationResult,
 } from './party-optimization.js';
+
+// Gear resolution (pure, browser- and Node-safe)
+export {
+  computeGearTotals,
+  scaleBudget,
+  computeBuildFromBudget,
+  computeBuildAtPowerLevel,
+  resolveMageBuild,
+  type ClassBase,
+  type GearBudget,
+  type GearBreakdown,
+} from './gear-resolver.js';
 
 // Party presets
 export { PARTY_PRESETS, type PresetParty } from './party-presets.js';

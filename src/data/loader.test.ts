@@ -1,4 +1,7 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
+import { resolveMageBuild, type ClassBase, type GearBreakdown } from '@metra/engine';
 import {
   loadWeapons,
   loadAttackSpeed,
@@ -78,6 +81,19 @@ describe('loadGearTemplate', () => {
     expect(build.className).toBe('Archmage I/L');
     expect(build.totalWeaponAttack).toBeGreaterThan(0);
     expect(build.gearStats).toBeDefined();
+    expect(build.equipmentAvoid).toBe(30);
+    expect(build.avoidability).toBeGreaterThan(0);
+  });
+
+  it('matches shared resolveMageBuild output for Node/Web parity', () => {
+    const dataDir = resolve(import.meta.dirname, '../../data/gear-templates');
+    const base = JSON.parse(readFileSync(resolve(dataDir, 'archmage-il.base.json'), 'utf-8')) as ClassBase;
+    const raw = JSON.parse(readFileSync(resolve(dataDir, 'archmage-il-perfect.json'), 'utf-8')) as Record<string, unknown>;
+    const shared = JSON.parse(readFileSync(resolve(dataDir, 'mage-shared-gear.json'), 'utf-8')) as GearBreakdown;
+
+    const fromLoader = loadGearTemplate('archmage-il-perfect');
+    const fromResolver = resolveMageBuild(base, raw, shared, loadMW());
+    expect(fromLoader).toEqual(fromResolver);
   });
 });
 

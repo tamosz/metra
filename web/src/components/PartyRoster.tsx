@@ -9,11 +9,11 @@ export function PartyRoster({ onAddMember }: PartyRosterProps) {
   const { classNames, classDataMap } = discoveredData;
 
   return (
-    <div className="flex flex-shrink-0 flex-col border-r border-border-default pr-3" style={{ width: 172 }}>
+    <div className="flex w-full flex-shrink-0 flex-col border-b border-border-default pb-3 md:w-[172px] md:border-b-0 md:border-r md:pb-0 md:pr-3">
       <div className="mb-2 text-[11px] uppercase tracking-widest text-text-dim">
         Class Roster
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap gap-1.5 md:flex-col">
         {classNames.filter((slug) => {
           const name = classDataMap.get(slug)?.className ?? slug;
           return !VARIANT_CLASSES.has(name);

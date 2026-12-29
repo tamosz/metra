@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { AccordionSection } from './formulas/AccordionSection.js';
 import { StatCalculationSection } from './formulas/StatCalculationSection.js';

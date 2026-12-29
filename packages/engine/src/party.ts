@@ -34,8 +34,8 @@ export interface PartySimulationResult {
   activeBuffs: PartyBuffState;
 }
 
-const SE_PROVIDERS = new Set(['bowmaster', 'marksman']);
-const SI_PROVIDERS = new Set(['bucc']);
+export const SE_PROVIDERS = new Set(['bowmaster', 'marksman']);
+export const SI_PROVIDERS = new Set(['bucc']);
 
 export function resolvePartyBuffs(members: PartyMember[]): PartyBuffState {
   let sharpEyes = false;
@@ -49,27 +49,89 @@ export function resolvePartyBuffs(members: PartyMember[]): PartyBuffState {
   return { sharpEyes, speedInfusion };
 }
 
-function getTopSkill(aggregated: SkillDpsRow[], classData: ClassSkillData): SkillDpsRow | null {
-  if (aggregated.length === 0) return null;
-  const hidden = new Set<string>();
+interface CandidateSkill {
+  skillName: string;
+  dps: number;
+  isHeadline: boolean;
+  isHidden: boolean;
+}
+
+function pickBestCandidate(candidates: CandidateSkill[]): CandidateSkill | null {
+  if (candidates.length === 0) return null;
+  const headlineVisible = candidates.filter((c) => !c.isHidden && c.isHeadline);
+  const visible = headlineVisible.length > 0
+    ? headlineVisible
+    : candidates.filter((c) => !c.isHidden);
+  const pool = visible.length > 0 ? visible : candidates;
+  return pool.reduce((best, row) => (row.dps > best.dps ? row : best));
+}
+
+function buildCandidates(
+  skills: SkillDpsRow[],
+  aggregated: SkillDpsRow[],
+  classData: ClassSkillData,
+): CandidateSkill[] {
+  const skillByName = new Map(classData.skills.map((s) => [s.name, s]));
+  const hiddenGroups = new Set<string>();
+  const headlineGroups = new Set<string>();
+
   for (const skill of classData.skills) {
-    if (skill.hidden) {
-      hidden.add(skill.name);
-      if (skill.comboGroup) hidden.add(skill.comboGroup);
+    if (skill.comboGroup) {
+      if (skill.hidden) hiddenGroups.add(skill.comboGroup);
+      if (skill.headline !== false) headlineGroups.add(skill.comboGroup);
     }
   }
-  const visible = aggregated.filter((row) => !hidden.has(row.skillName));
-  // Fall back to hidden skills if all skills are hidden (e.g., Dark Knight's
-  // Crusher variants are hidden because the dashboard shows them as a mixed rotation)
-  const candidates = visible.length > 0 ? visible : aggregated;
-  return candidates.reduce((best, row) => (row.dps > best.dps ? row : best));
+
+  const candidates: CandidateSkill[] = aggregated.map((row) => {
+    if (row.comboGroup) {
+      return {
+        skillName: row.skillName,
+        dps: row.dps,
+        isHidden: hiddenGroups.has(row.comboGroup),
+        isHeadline: headlineGroups.has(row.comboGroup),
+      };
+    }
+    const meta = skillByName.get(row.skillName);
+    return {
+      skillName: row.skillName,
+      dps: row.dps,
+      isHidden: meta?.hidden === true,
+      isHeadline: meta?.headline !== false,
+    };
+  });
+
+  if (classData.mixedRotations) {
+    const skillDpsByName = new Map(skills.map((s) => [s.skillName, s.dps]));
+    for (const rotation of classData.mixedRotations) {
+      let valid = true;
+      let weightedDps = 0;
+      for (const component of rotation.components) {
+        const componentDps = skillDpsByName.get(component.skill);
+        if (componentDps == null) {
+          valid = false;
+          break;
+        }
+        weightedDps += componentDps * component.weight;
+      }
+      if (valid && rotation.components.length > 0) {
+        candidates.push({
+          skillName: rotation.name,
+          dps: weightedDps,
+          isHidden: false,
+          isHeadline: rotation.headline !== false,
+        });
+      }
+    }
+  }
+
+  return candidates;
 }
 
 function applyPartyBuffs(build: CharacterBuild, buffs: PartyBuffState): CharacterBuild {
   return { ...build, sharpEyes: buffs.sharpEyes, speedInfusion: buffs.speedInfusion };
 }
 
-function simulateMember(
+export function evaluateMemberBestSkill(
   className: string,
   classDataMap: Map<string, ClassSkillData>,
   gearTemplates: Map<string, CharacterBuild>,
@@ -79,11 +141,21 @@ function simulateMember(
   const classData = classDataMap.get(className);
   const baseBuild = gearTemplates.get(className);
   if (!classData || !baseBuild) return null;
+
   const build = applyPartyBuffs(baseBuild, buffs);
   const result = calculateBuildDps(build, classData, gameData);
-  const top = getTopSkill(result.aggregated, classData);
-  if (!top) return null;
-  return { skillName: top.skillName, dps: top.dps };
+  const candidates = buildCandidates(result.skills, result.aggregated, classData);
+  const best = pickBestCandidate(candidates);
+  if (!best) return null;
+
+  return { skillName: best.skillName, dps: best.dps };
+}
+
+export function getSelfBuffs(className: string): PartyBuffState {
+  return {
+    sharpEyes: SE_PROVIDERS.has(className),
+    speedInfusion: SI_PROVIDERS.has(className),
+  };
 }
 
 export function simulateParty(
@@ -96,18 +168,25 @@ export function simulateParty(
   const members: PartyMemberResult[] = [];
 
   for (const member of party.members) {
-    const sim = simulateMember(
+    const sim = evaluateMemberBestSkill(
       member.className,
       classDataMap,
       gearTemplates,
       gameData,
       activeBuffs,
     );
+    const solo = evaluateMemberBestSkill(
+      member.className,
+      classDataMap,
+      gearTemplates,
+      gameData,
+      getSelfBuffs(member.className),
+    );
     members.push({
       className: member.className,
       skillName: sim?.skillName ?? 'Unknown',
       dps: sim?.dps ?? 0,
-      soloBaseline: 0,
+      soloBaseline: solo?.dps ?? 0,
       buffContribution: 0,
     });
   }

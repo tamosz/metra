@@ -5,7 +5,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'scripts/**/*.ts'],
+    files: ['src/**/*.ts', 'scripts/**/*.ts', 'packages/engine/src/**/*.ts'],
     rules: {
       // Prevent leftover debug logging in engine code
       'no-console': ['error', { allow: ['warn', 'error'] }],

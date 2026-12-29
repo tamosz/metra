@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   findOptimalParty,
+  simulateParty,
   type OptimizationConstraints,
   type CharacterBuild,
   type ClassSkillData,
@@ -190,5 +191,47 @@ describe('findOptimalParty', () => {
     const classNames = result.optimal.party.members.map((m) => m.className);
     expect(classNames).not.toContain('no-gear');
     expect(classNames).toContain('alpha');
+  });
+
+  it('precomputed scores match simulateParty exactly including SE/SI providers', () => {
+    const classDataMap = new Map<string, ClassSkillData>([
+      ['alpha', makeClassData('alpha', 400)],
+      ['bowmaster', makeClassData('bowmaster', 220)],
+      ['bucc', makeClassData('bucc', 240)],
+    ]);
+    const gearTemplates = new Map<string, CharacterBuild>([
+      ['alpha', makeBuild('alpha', { sharpEyes: false, speedInfusion: false })],
+      ['bowmaster', makeBuild('bowmaster', { sharpEyes: false, speedInfusion: false })],
+      ['bucc', makeBuild('bucc', { sharpEyes: false, speedInfusion: false })],
+    ]);
+
+    const result = findOptimalParty(classDataMap, gearTemplates, gameData, 3, undefined, 10);
+    for (const partyResult of result.topParties) {
+      const direct = simulateParty(partyResult.party, classDataMap, gearTemplates, gameData);
+      expect(partyResult.totalDps).toBeCloseTo(direct.totalDps, 6);
+      expect(partyResult.activeBuffs).toEqual(direct.activeBuffs);
+      for (let i = 0; i < partyResult.members.length; i++) {
+        expect(partyResult.members[i].skillName).toBe(direct.members[i].skillName);
+        expect(partyResult.members[i].dps).toBeCloseTo(direct.members[i].dps, 6);
+        expect(partyResult.members[i].soloBaseline).toBeCloseTo(direct.members[i].soloBaseline, 6);
+      }
+    }
+  });
+
+  it('completes 12-class partySize=6 optimization quickly via precomputed buff states', () => {
+    const classDataMap = new Map<string, ClassSkillData>();
+    const gearTemplates = new Map<string, CharacterBuild>();
+    for (let i = 0; i < 12; i++) {
+      const key = i === 0 ? 'bowmaster' : i === 1 ? 'bucc' : `class-${i}`;
+      classDataMap.set(key, makeClassData(key, 150 + i * 25));
+      gearTemplates.set(key, makeBuild(key));
+    }
+
+    const start = performance.now();
+    const result = findOptimalParty(classDataMap, gearTemplates, gameData, 6, undefined, 10);
+    const elapsedMs = performance.now() - start;
+
+    expect(result.topParties).toHaveLength(10);
+    expect(elapsedMs).toBeLessThan(2000);
   });
 });
