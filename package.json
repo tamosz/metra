@@ -22,6 +22,7 @@
     "type-check:web": "cd web && tsc --noEmit",
     "type-check:all": "tsc --noEmit && cd web && tsc --noEmit",
     "check-all": "npm run lint:all && npm run type-check:all && npm test && cd web && npm test",
+    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "setup": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

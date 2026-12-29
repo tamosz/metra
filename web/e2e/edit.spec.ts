@@ -89,19 +89,9 @@ test.describe('Edit mode', () => {
     await page.goto(`/${hash}`);
     await page.waitForSelector('[data-testid="ranking-table"]');
 
-    // Get all class names in ranking order
-    const rows = page.locator('[data-testid="ranking-table"] tbody tr');
-    const classNames: string[] = [];
-    const count = await rows.count();
-    for (let i = 0; i < count; i++) {
-      const text = await rows.nth(i).textContent();
-      if (text?.includes('Marksman')) {
-        classNames.push('Marksman');
-      }
-    }
-
     // Marksman should appear in the table
-    expect(classNames.length).toBeGreaterThan(0);
+    const rows = page.locator('[data-testid="ranking-table"] tbody tr');
+    await expect(rows.filter({ hasText: 'Marksman' }).first()).toBeVisible();
 
     // Bar chart should exist and have bars
     const chart = page.locator('[data-testid="dps-chart"]');

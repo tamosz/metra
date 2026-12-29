@@ -60,11 +60,14 @@ npm run dump-sheet
 # Run the web app locally
 cd web && npm run dev
 
-# Set up git hooks (once, after cloning)
+# Set up git hooks manually (auto-enabled on `npm install` via `prepare`)
 npm run setup
 ```
 
-The pre-commit hook runs unit tests, type-checks the engine, and type-checks the web app. To bypass it in an emergency: `git commit --no-verify`.
+All verification runs in local git hooks (auto-enabled by `npm install`):
+- `pre-commit` runs lint, engine type-check, root + web unit tests, data validation, and web type-check + build. Bypass in an emergency: `git commit --no-verify`.
+- `pre-push` runs Playwright E2E tests (run `cd web && npx playwright install chromium` once locally). Bypass in an emergency: `git push --no-verify`.
+- GitHub Actions runs deploy-only (`deploy.yml`) on pushes to `main`.
 
 ## Architecture
 
