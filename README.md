@@ -35,8 +35,9 @@ npm run simulate -- --kb --targets 6 --audit
 # web app
 cd web && npm run dev
 
-# pre-commit hooks
+# git hooks (auto-enabled on npm install; one-time Playwright browser install for pre-push E2E)
 npm run setup
+cd web && npx playwright install chromium && cd ..
 ```
 
 ### Project Structure
@@ -48,14 +49,15 @@ npm run setup
 - `src/audit/` - outlier detection.
 - `web/` - React + Vite SPA hosted on Firebase Hosting, separate package.json.
 
-### Tests
+### Tests & CI
 
 ```bash
-npx vitest run        # engine
+npm test              # engine
 cd web && npm test    # web
+cd web && npm run test:e2e
 ```
 
-Pre-commit hooks handle this automatically.
+Verification runs in local git hooks: `pre-commit` runs lint, type-check, unit tests, data validation, and the web build; `pre-push` runs Playwright E2E tests. GitHub Actions only deploys `main` to Firebase Hosting.
 
 ### Stack
 

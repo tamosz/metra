@@ -1,79 +1,56 @@
 #!/bin/sh
+set -eu
 
 echo "Running pre-commit checks..."
 echo ""
 
-# --- Lint checks (fast, catch style/correctness issues early) ---
-
-echo "==> Lint (engine)"
-npx eslint --max-warnings=0 src/ scripts/ packages/engine/src/
-if [ $? -ne 0 ]; then
+echo "==> Lint (engine + web)"
+npm run lint:all || {
   echo ""
-  echo "Pre-commit hook failed: engine lint"
-  echo "Run 'npm run lint:fix' to auto-fix some issues."
+  echo "Pre-commit hook failed: lint"
+  echo "Run 'npm run lint:fix' or 'cd web && npx eslint src/ --fix' to auto-fix some issues."
   exit 1
-fi
+}
 echo ""
-
-echo "==> Lint (web)"
-(cd web && npx eslint --max-warnings=0 src/)
-if [ $? -ne 0 ]; then
-  echo ""
-  echo "Pre-commit hook failed: web lint"
-  echo "Run 'cd web && npx eslint src/ --fix' to auto-fix some issues."
-  exit 1
-fi
-echo ""
-
-# --- Type checks ---
 
 echo "==> Type-check (engine)"
-npx tsc --noEmit
-if [ $? -ne 0 ]; then
+npm run type-check || {
   echo ""
   echo "Pre-commit hook failed: engine type-check"
   exit 1
-fi
+}
 echo ""
 
-echo "==> Type-check (web)"
-(cd web && npx tsc --noEmit)
-if [ $? -ne 0 ]; then
+echo "==> Unit tests (engine)"
+npm test || {
   echo ""
-  echo "Pre-commit hook failed: web type-check"
+  echo "Pre-commit hook failed: engine unit tests"
   exit 1
-fi
+}
 echo ""
 
-# --- Unit tests ---
-
-echo "==> Unit tests"
-npx vitest run
-if [ $? -ne 0 ]; then
-  echo ""
-  echo "Pre-commit hook failed: unit tests"
-  exit 1
-fi
-echo ""
-
-echo "==> Web unit tests"
-(cd web && npx vitest run)
-if [ $? -ne 0 ]; then
+echo "==> Unit tests (web)"
+(cd web && npm test) || {
   echo ""
   echo "Pre-commit hook failed: web unit tests"
   exit 1
-fi
+}
 echo ""
 
-# --- Data validation ---
-
 echo "==> Data file validation"
-npx tsx scripts/validate-data.ts
-if [ $? -ne 0 ]; then
+npm run validate-data || {
   echo ""
   echo "Pre-commit hook failed: data validation"
   exit 1
-fi
+}
+echo ""
+
+echo "==> Type-check & build (web)"
+(cd web && npm run build) || {
+  echo ""
+  echo "Pre-commit hook failed: web type-check or build"
+  exit 1
+}
 echo ""
 
 echo "All pre-commit checks passed."
