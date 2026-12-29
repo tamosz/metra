@@ -22,15 +22,43 @@ import { SKILL_GROUPS, isResultVisible, type SkillGroupId } from '../utils/skill
 import { useAnimatedDps } from '../hooks/useAnimatedDps.js';
 import { PowerScalingChart } from './PowerScalingChart.js';
 import { usePowerScaling } from '../hooks/usePowerScaling.js';
+import { useIsMobile } from '../hooks/useIsMobile.js';
+import { formatRankingsCsv, downloadCsv } from '../utils/csv-export.js';
 
 interface DashboardProps {
   simulation: SimulationData;
+}
+
+function buildFilterSummary(filters: ReturnType<typeof useSimulationFilters>): string {
+  const parts: string[] = [];
+  if (filters.buffOverrides.sharpEyes === false) parts.push('SE off');
+  if (filters.buffOverrides.speedInfusion === false) parts.push('SI off');
+  if (filters.buffOverrides.echoActive === false) parts.push('Echo off');
+  if (filters.buffOverrides.mwLevel !== undefined && filters.buffOverrides.mwLevel !== 20) {
+    parts.push(`MW${filters.buffOverrides.mwLevel}`);
+  }
+  if (filters.buffOverrides.attackPotion === 0) parts.push('No pot');
+  if (filters.buffOverrides.bullseye === false) parts.push('Bullseye off');
+
+  for (const [element, mod] of Object.entries(filters.elementModifiers)) {
+    if (mod > 1) parts.push(`${element} weak`);
+    else if (mod < 1) parts.push(`${element} strong`);
+  }
+
+  if (!filters.capEnabled) parts.push('Uncapped');
+  if (filters.kbEnabled) parts.push('KB on');
+  if (filters.targetCount > 1) parts.push(`${filters.targetCount} targets`);
+  if (filters.breakdownEnabled) parts.push('Breakdown');
+
+  return parts.length > 0 ? parts.join(' \u00b7 ') : 'Default';
 }
 
 export function Dashboard({ simulation }: DashboardProps) {
   const filters = useSimulationFilters();
   const edit = useProposalEdit();
   const presetsState = useFilterPresets();
+  const isMobile = useIsMobile();
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const { targetCount, capEnabled, breakdownEnabled, setBreakdownEnabled, activeGroups, toggleGroup } = filters;
   const { editEnabled, setEditEnabled, editChanges } = edit;
   const { results } = simulation;
@@ -67,6 +95,37 @@ export function Dashboard({ simulation }: DashboardProps) {
     [filtered],
   );
 
+  const filterSummary = useMemo(() => buildFilterSummary(filters), [filters]);
+
+  const handleExportCsv = () => {
+    const csv = formatRankingsCsv(filtered, capEnabled);
+    downloadCsv(csv, 'metra-rankings.csv');
+  };
+
+  const settingsContent = (
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <BuffToggles visibleClassNames={visibleClassNames} />
+      <ElementToggles />
+      <CapToggle />
+      <KbToggle />
+      <TargetSpinner />
+
+      <div className="self-stretch border-l border-border-default" />
+
+      <SkillGroupToggles activeGroups={activeGroups} onToggle={toggleGroup} />
+      <EfficiencyPanel />
+
+      <div className="self-stretch border-l border-border-default" />
+
+      <BreakdownToggle enabled={breakdownEnabled} onToggle={setBreakdownEnabled} />
+
+      <div className="ml-auto flex items-end gap-3">
+        <EditModeToggle enabled={editEnabled} onToggle={setEditEnabled} changeCount={editChanges.length} />
+        {editEnabled && <EditPopover comparison={comparison} />}
+      </div>
+    </div>
+  );
+
   return (
     <div>
       {simulation.error && (
@@ -81,29 +140,45 @@ export function Dashboard({ simulation }: DashboardProps) {
         <FilterPresets presetsState={presetsState} />
       </div>
 
-      <div className="mt-3 rounded-lg border border-border-subtle bg-bg-raised/50 px-5 py-4">
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <BuffToggles visibleClassNames={visibleClassNames} />
-          <ElementToggles />
-          <CapToggle />
-          <KbToggle />
-          <TargetSpinner />
-
-          <div className="self-stretch border-l border-border-default" />
-
-          <SkillGroupToggles activeGroups={activeGroups} onToggle={toggleGroup} />
-          <EfficiencyPanel />
-
-          <div className="self-stretch border-l border-border-default" />
-
-          <BreakdownToggle enabled={breakdownEnabled} onToggle={setBreakdownEnabled} />
-
-          <div className="ml-auto flex items-end gap-3">
-            <EditModeToggle enabled={editEnabled} onToggle={setEditEnabled} changeCount={editChanges.length} />
-            {editEnabled && <EditPopover comparison={comparison} />}
-          </div>
+      {isMobile ? (
+        <div className="mt-3 rounded-lg border border-border-subtle bg-bg-raised/50">
+          <button
+            type="button"
+            onClick={() => setMobileSettingsOpen((open) => !open)}
+            aria-expanded={mobileSettingsOpen}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 border-none bg-transparent px-4 py-3 text-left"
+          >
+            <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+              Simulation Settings
+            </span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate rounded bg-bg-surface px-2 py-0.5 text-[11px] text-text-muted">
+                {filterSummary}
+              </span>
+              <svg
+                className={`h-3.5 w-3.5 shrink-0 text-text-muted transition-transform ${mobileSettingsOpen ? 'rotate-180' : ''}`}
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </span>
+          </button>
+          {mobileSettingsOpen && (
+            <div className="border-t border-border-subtle px-4 py-4">
+              {settingsContent}
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        <div className="mt-3 rounded-lg border border-border-subtle bg-bg-raised/50 px-5 py-4">
+          {settingsContent}
+        </div>
+      )}
 
       <div className="mt-6 isolate">
         <DpsChart data={filtered} editComparison={editEnabled ? comparison.result : null} breakdownMap={showBreakdown ? breakdownMap : undefined} animation={animation} />
@@ -114,6 +189,16 @@ export function Dashboard({ simulation }: DashboardProps) {
       </div>
 
       <div className="relative z-10 mt-6">
+        <div className="mb-2 flex justify-end">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-default disabled:opacity-40 ${TOGGLE_OFF}`}
+          >
+            Export CSV
+          </button>
+        </div>
         <RankingTable data={filtered} capEnabled={capEnabled} editComparison={editEnabled ? comparison.result : null} animation={animation} />
       </div>
     </div>

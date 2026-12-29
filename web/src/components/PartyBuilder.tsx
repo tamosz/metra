@@ -56,7 +56,7 @@ export function PartyBuilder() {
 
       <PresetSelector presets={presets} onSelect={setPartyMembers} />
 
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 md:flex-row">
         <PartyRoster onAddMember={addMember} />
         <div className="flex-1">
           <PartyGrid
