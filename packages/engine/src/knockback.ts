@@ -75,6 +75,9 @@ export function calculateKnockbackUptime(
   bossAttackInterval: number,
   recoveryTime: number
 ): number {
+  if (bossAttackInterval <= 0) {
+    throw new Error('bossAttackInterval must be positive');
+  }
   const kbsPerSecond = kbProbability / bossAttackInterval;
   const timeLostPerSecond = kbsPerSecond * recoveryTime;
   return Math.max(0.1, 1 - timeLostPerSecond);

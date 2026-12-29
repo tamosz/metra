@@ -164,6 +164,11 @@ describe('calculateKnockbackUptime', () => {
     const uptime = calculateKnockbackUptime(1.0, 1.5, 0);
     expect(uptime).toBe(1.0);
   });
+
+  it('throws when bossAttackInterval is zero or negative', () => {
+    expect(() => calculateKnockbackUptime(0.5, 0, 0.5)).toThrow(/bossAttackInterval must be positive/);
+    expect(() => calculateKnockbackUptime(0.5, -1, 0.5)).toThrow(/bossAttackInterval must be positive/);
+  });
 });
 
 describe('getKnockbackRecovery', () => {
