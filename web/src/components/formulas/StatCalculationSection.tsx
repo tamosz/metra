@@ -1,4 +1,4 @@
-import { BlockMath } from 'react-katex';
+import { BlockMath } from './Math.js';
 
 export function StatCalculationSection() {
   return (

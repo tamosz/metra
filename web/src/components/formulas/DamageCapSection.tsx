@@ -1,4 +1,4 @@
-import { BlockMath, InlineMath } from 'react-katex';
+import { BlockMath, InlineMath } from './Math.js';
 
 export function DamageCapSection() {
   return (

@@ -14,17 +14,8 @@
       "@metra/engine": ["../packages/engine/src/index.ts"],
       "@engine/*": ["../src/*"],
       "@data/*": ["../data/*"]
-    },
-    "baseUrl": "."
+    }
   },
-  "include": ["src/**/*", "../src/**/*", "../packages/engine/src/**/*"],
-  "exclude": [
-    "node_modules",
-    "../src/cli.ts",
-    "../src/cli.test.ts",
-    "../src/sheets/**",
-    "../src/data/loader.ts",
-    "../src/data/loader.test.ts",
-    "../src/integration.test.ts"
-  ]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
 }
