@@ -7,23 +7,21 @@ import {
   type PartySimulationResult,
   type Party,
 } from '@metra/engine';
-import { discoveredData, gameData } from '../data/bundle.js';
+import { discoveredData, gameData, getClassDisplayName } from '../data/bundle.js';
 import { getClassColor, getClassColorWithOpacity, VARIANT_CLASS_SLUGS } from '../utils/class-colors.js';
+import { formatDps } from '../utils/format.js';
 import { colors } from '../theme.js';
+import { PartyAttributionTable } from './PartyAttribution.js';
 
 interface PartyTierListProps {
   onLoadParty: (members: { className: string }[]) => void;
   simOptions?: PartySimulationOptions;
 }
 
-function getDisplayName(slug: string): string {
-  return discoveredData.classDataMap.get(slug)?.className ?? slug;
-}
-
 function getPartySummary(party: PartySimulationResult): string {
   const counts = new Map<string, number>();
   for (const m of party.members) {
-    const name = getDisplayName(m.className);
+    const name = getClassDisplayName(m.className);
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -63,7 +61,7 @@ function StackedBar({
       }}
     >
       {sorted.map((member, i) => {
-        const displayName = getDisplayName(member.className);
+        const displayName = getClassDisplayName(member.className);
         const color = getClassColor(displayName);
         const segmentPercent = party.totalDps > 0 ? (member.dps / party.totalDps) * 100 : 0;
         return (
@@ -75,7 +73,7 @@ function StackedBar({
               opacity: isExpanded ? 0.9 : 0.65,
               minWidth: segmentPercent > 0 ? 1 : 0,
             }}
-            title={compact ? undefined : `${displayName}: ${Math.round(member.dps).toLocaleString()} DPS`}
+            title={compact ? undefined : `${displayName}: ${formatDps(member.dps)} DPS`}
           />
         );
       })}
@@ -156,7 +154,7 @@ function VirtualizedBars({
                       : 'transparent',
                   height: ROW_HEIGHT,
                 }}
-                title={`#${rank} — ${summary} — ${Math.round(party.totalDps).toLocaleString()} DPS`}
+                title={`#${rank} — ${summary} — ${formatDps(party.totalDps)} DPS`}
               >
                 <div className="flex-1" style={{ padding: '1px 4px' }}>
                   <StackedBar party={party} maxDps={maxDps} compact isExpanded={isExpanded} />
@@ -338,23 +336,21 @@ function ExpandedDetail({
   onLoadParty: (members: { className: string }[]) => void;
   onClose: () => void;
 }) {
-  const sorted = [...party.members].sort(
-    (a, b) => (b.dps + b.buffContribution) - (a.dps + a.buffContribution),
-  );
   const topMember = party.members.reduce((best, m) => (m.dps > best.dps ? m : best));
-  const barColor = getClassColor(getDisplayName(topMember.className));
+  const topName = getClassDisplayName(topMember.className);
+  const barColor = getClassColor(topName);
 
   return (
     <div
       className="mt-1 mb-2 rounded-md border p-3"
       style={{
         borderColor: `${barColor}40`,
-        backgroundColor: getClassColorWithOpacity(getDisplayName(topMember.className), 0.04),
+        backgroundColor: getClassColorWithOpacity(topName, 0.04),
       }}
     >
       <div className="mb-3 flex items-center justify-between">
         <div className="text-sm font-semibold text-text-bright">
-          #{rank} — {Math.round(party.totalDps).toLocaleString()} DPS
+          #{rank} — {formatDps(party.totalDps)} DPS
         </div>
         <div className="flex items-center gap-2">
           {(party.activeBuffs.sharpEyes || party.activeBuffs.speedInfusion) && (
@@ -381,40 +377,7 @@ function ExpandedDetail({
         </div>
       </div>
 
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="border-b border-border-default text-[10px] uppercase tracking-widest text-text-dim">
-            <th className="pb-1.5 text-left font-medium">Class</th>
-            <th className="pb-1.5 text-right font-medium">Own DPS</th>
-            <th className="pb-1.5 text-right font-medium">Buff Value</th>
-            <th className="pb-1.5 text-right font-medium">Slot Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((member, i) => {
-            const displayName = getDisplayName(member.className);
-            const color = getClassColor(displayName);
-            const slotValue = member.dps + member.buffContribution;
-            return (
-              <tr key={i} className="border-b border-border-default last:border-0">
-                <td className="py-1.5">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: color }} />
-                  <span className="text-text-primary">{displayName}</span>
-                </td>
-                <td className="py-1.5 text-right tabular-nums text-text-secondary">
-                  {Math.round(member.dps).toLocaleString()}
-                </td>
-                <td className="py-1.5 text-right tabular-nums" style={{ color: member.buffContribution > 0 ? 'rgb(34, 197, 94)' : colors.textDim }}>
-                  {member.buffContribution > 0 ? `+${Math.round(member.buffContribution).toLocaleString()}` : '—'}
-                </td>
-                <td className="py-1.5 text-right tabular-nums font-semibold text-text-primary">
-                  {Math.round(slotValue).toLocaleString()}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <PartyAttributionTable members={party.members} />
 
       <div className="mt-2.5">
         <button

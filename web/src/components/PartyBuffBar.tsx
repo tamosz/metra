@@ -1,4 +1,5 @@
 import type { PartyBuffState } from '@metra/engine';
+import { formatDps } from '../utils/format.js';
 
 interface PartyBuffBarProps {
   buffs: PartyBuffState;
@@ -30,7 +31,7 @@ export function PartyBuffBar({ buffs, totalDps }: PartyBuffBarProps) {
       </div>
       <div className="text-right">
         <div className="text-[10px] uppercase tracking-widest text-text-dim">Total Party DPS</div>
-        <div className="text-2xl font-bold text-accent">{Math.round(totalDps).toLocaleString()}</div>
+        <div className="text-2xl font-bold text-accent">{formatDps(totalDps)}</div>
       </div>
     </div>
   );

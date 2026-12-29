@@ -1,12 +1,7 @@
-import type { ComparisonResult, DeltaEntry, ScenarioResult } from '../proposals/types.js';
+import type { ComparisonResult, ScenarioResult } from '../proposals/types.js';
 import {
-  formatNumber,
-  formatChange,
-  formatPercent,
-  formatRank,
-  formatCapLoss,
-  sortDeltas,
-  sortByDps,
+  buildBaselineRows,
+  buildDeltaRows,
   groupDeltasByScenario,
   groupResultsByScenario,
 } from './utils.js';
@@ -19,148 +14,62 @@ export interface BaselineReportOptions {
   showCapLoss?: boolean;
 }
 
-/**
- * Render a ComparisonResult as a Markdown report.
- *
- * When multiple scenarios are present, renders a separate table section per scenario.
- * When only one scenario exists, output is identical to the original single-table format.
- */
+function pushMarkdownTable(lines: string[], headers: string[], aligns: string[], rows: string[][]): void {
+  lines.push('| ' + headers.join(' | ') + ' |');
+  lines.push('|' + aligns.join('|') + '|');
+  for (const row of rows) lines.push('| ' + row.join(' | ') + ' |');
+}
+
 export function renderComparisonReport(result: ComparisonResult): string {
-  const lines: string[] = [];
+  const lines: string[] = [`# Proposal: ${result.proposal.name}`, ''];
+  if (result.proposal.author) lines.push(`**Author:** ${result.proposal.author}`);
+  if (result.proposal.description) lines.push(`**Description:** ${result.proposal.description}`);
+  lines.push('', '## Changes', '');
 
-  lines.push(`# Proposal: ${result.proposal.name}`);
-  lines.push('');
-  if (result.proposal.author) {
-    lines.push(`**Author:** ${result.proposal.author}`);
-  }
-  if (result.proposal.description) {
-    lines.push(`**Description:** ${result.proposal.description}`);
-  }
-  lines.push('');
-
-  // Changes summary
-  lines.push('## Changes');
-  lines.push('');
   for (const change of result.proposal.changes) {
     const fromStr = change.from !== undefined ? ` (was ${change.from})` : '';
     lines.push(`- \`${change.target}.${change.field}\`: **${change.to}**${fromStr}`);
   }
   lines.push('');
 
-  // Group deltas by scenario, preserving order
   const scenarioGroups = groupDeltasByScenario(result.deltas);
-  const multiScenario = scenarioGroups.length > 1;
+  const sections =
+    scenarioGroups.length > 1
+      ? scenarioGroups
+      : [{ scenario: 'DPS Comparison', deltas: scenarioGroups[0]?.deltas ?? result.deltas }];
 
-  if (multiScenario) {
-    for (const group of scenarioGroups) {
-      lines.push(`## ${group.scenario}`);
-      lines.push('');
-      renderDeltaTable(lines, group.deltas);
-      lines.push('');
-    }
-  } else {
-    // Single scenario: backward-compatible output (no scenario name in heading)
-    lines.push('## DPS Comparison');
-    lines.push('');
-    const deltas = scenarioGroups.length > 0 ? scenarioGroups[0].deltas : result.deltas;
-    renderDeltaTable(lines, deltas);
+  for (const group of sections) {
+    const { hasRanks, rows } = buildDeltaRows(group.deltas, escapePipe);
+    lines.push(`## ${group.scenario}`, '');
+    pushMarkdownTable(
+      lines,
+      [...(hasRanks ? ['Rank'] : []), 'Class', 'Skill', 'Before', 'After', 'Change', '%'],
+      [...(hasRanks ? ['------'] : []), '-------', '-------', '-------:', '------:', '-------:', '--:'],
+      rows,
+    );
     lines.push('');
   }
 
   return lines.join('\n');
 }
 
-/**
- * Render a sorted DPS comparison table into the lines array.
- */
-function renderDeltaTable(lines: string[], deltas: DeltaEntry[]): void {
-  const hasRanks = deltas.some((d) => d.rankBefore != null);
-
-  if (hasRanks) {
-    lines.push(
-      '| Rank | Class | Skill | Before | After | Change | % |'
-    );
-    lines.push(
-      '|------|-------|-------|-------:|------:|-------:|--:|'
-    );
-  } else {
-    lines.push(
-      '| Class | Skill | Before | After | Change | % |'
-    );
-    lines.push(
-      '|-------|-------|-------:|------:|-------:|--:|'
-    );
-  }
-
-  const sorted = sortDeltas(deltas);
-  for (const d of sorted) {
-    const row: string[] = [];
-    if (hasRanks) {
-      row.push(formatRank(d.rankBefore, d.rankAfter));
-    }
-    row.push(
-      escapePipe(d.className),
-      escapePipe(d.skillName),
-      formatNumber(d.before),
-      formatNumber(d.after),
-      formatChange(d.change),
-      formatPercent(d.changePercent),
-    );
-    lines.push('| ' + row.join(' | ') + ' |');
-  }
-}
-
-/**
- * Render a baseline DPS ranking report (no proposal).
- * Groups by scenario, sorts by DPS descending, adds rank column.
- */
 export function renderBaselineReport(
   results: ScenarioResult[],
   options?: BaselineReportOptions,
 ): string {
-  const lines: string[] = [];
   const showCapLoss = options?.showCapLoss ?? true;
+  const lines: string[] = ['# DPS Rankings', ''];
 
-  lines.push('# DPS Rankings');
-  lines.push('');
-
-  const scenarioGroups = groupResultsByScenario(results);
-
-  for (const group of scenarioGroups) {
-    lines.push(`## ${group.scenario}`);
-    lines.push('');
-    renderBaselineTable(lines, group.results, showCapLoss);
+  for (const group of groupResultsByScenario(results)) {
+    lines.push(`## ${group.scenario}`, '');
+    pushMarkdownTable(
+      lines,
+      ['Rank', 'Class', 'Skill', 'DPS', ...(showCapLoss ? ['Cap Loss'] : [])],
+      ['-----:', '-------', '-------', '----:', ...(showCapLoss ? ['---------:'] : [])],
+      buildBaselineRows(group.results, showCapLoss, escapePipe),
+    );
     lines.push('');
   }
 
   return lines.join('\n');
-}
-
-function renderBaselineTable(
-  lines: string[],
-  results: ScenarioResult[],
-  showCapLoss: boolean,
-): void {
-  if (showCapLoss) {
-    lines.push('| Rank | Class | Skill | DPS | Cap Loss |');
-    lines.push('|-----:|-------|-------|----:|---------:|');
-  } else {
-    lines.push('| Rank | Class | Skill | DPS |');
-    lines.push('|-----:|-------|-------|----:|');
-  }
-
-  const sorted = sortByDps(results);
-  for (let i = 0; i < sorted.length; i++) {
-    const r = sorted[i];
-    const row = [
-      String(i + 1),
-      escapePipe(r.className),
-      escapePipe(r.skillName),
-      formatNumber(r.dps.dps),
-    ];
-    if (showCapLoss) {
-      row.push(formatCapLoss(r.dps.capLossPercent));
-    }
-    lines.push('| ' + row.join(' | ') + ' |');
-  }
 }

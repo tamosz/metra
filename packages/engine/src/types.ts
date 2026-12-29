@@ -210,3 +210,33 @@ export interface CharacterBuild {
   /** Whether Bullseye is active (1.2× damage for marked skills). Default: true when undefined. */
   bullseye?: boolean;
 }
+
+/** Knockback model metadata attached to simulation results when KB is active. */
+export interface KnockbackInfo {
+  dodgeChance: number;
+  kbProbability: number;
+  uptime: number;
+  recoveryTime: number;
+}
+
+/** DPS breakdown for a single sub-skill within a combo group or mixed rotation. */
+export interface ComboSubResult {
+  skillName: string;
+  dps: {
+    skillName: string;
+    attackTime: number;
+    damageRange: { min: number; max: number; average: number };
+    skillDamagePercent: number;
+    critDamagePercent: number;
+    adjustedRangeNormal: number;
+    adjustedRangeCrit: number;
+    averageDamage: number;
+    dps: number;
+    uncappedDps: number;
+    capLossPercent: number;
+    totalCritRate: number;
+    hitCount: number;
+    hasShadowPartner: boolean;
+  };
+  weight?: number;
+}

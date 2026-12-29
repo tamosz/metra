@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { gearSlots, type GearSlotStats, type GearBudget } from '../data/bundle.js';
-import gearBudgetJson from '@data/gear-budget.json';
+import { gearSlots, type GearSlotStats } from '../data/bundle.js';
 
 const SLOT_DISPLAY_NAMES: Record<string, string> = {
   helmet: 'Helmet',
@@ -26,17 +25,6 @@ const TOTALS = {
   secondary: Object.values(gearSlots).reduce((s, v) => s + v.secondary, 0),
   watk: Object.values(gearSlots).reduce((s, v) => s + v.watk, 0),
 };
-
-const budget = gearBudgetJson as GearBudget;
-if (TOTALS.primary !== budget.gearPrimary) {
-  throw new Error(`gear-slots primary (${TOTALS.primary}) != gearPrimary (${budget.gearPrimary})`);
-}
-if (TOTALS.secondary !== budget.gearSecondary) {
-  throw new Error(`gear-slots secondary (${TOTALS.secondary}) != gearSecondary (${budget.gearSecondary})`);
-}
-if (TOTALS.watk !== budget.nonWeaponWATK) {
-  throw new Error(`gear-slots WATK (${TOTALS.watk}) != nonWeaponWATK (${budget.nonWeaponWATK})`);
-}
 
 // Accessory slots arranged around the mannequin — positioned to feel like an equipment screen
 const ACCESSORY_SLOTS = [

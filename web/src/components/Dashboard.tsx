@@ -17,7 +17,7 @@ import { RankingTable } from './dashboard/RankingTable.js';
 import { TargetSpinner } from './dashboard/TargetSpinner.js';
 import { EditPopover } from './dashboard/EditPopover.js';
 import { EfficiencyPanel } from './EfficiencyPanel.js';
-import { resolveActiveScenario } from '../utils/scenario.js';
+import { resolveActiveScenario } from '../utils/scenario-builder.js';
 import { SKILL_GROUPS, isResultVisible, type SkillGroupId } from '../utils/skill-groups.js';
 import { useAnimatedDps } from '../hooks/useAnimatedDps.js';
 import { PowerScalingChart } from './PowerScalingChart.js';
@@ -59,17 +59,10 @@ export function Dashboard({ simulation }: DashboardProps) {
   const presetsState = useFilterPresets();
   const isMobile = useIsMobile();
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
-  const { targetCount, capEnabled, breakdownEnabled, setBreakdownEnabled, activeGroups, toggleGroup } = filters;
+  const { targetCount, capEnabled, breakdownEnabled, setBreakdownEnabled, activeGroups, toggleGroup, simOptions } = filters;
   const { editEnabled, setEditEnabled, editChanges } = edit;
   const { results } = simulation;
 
-  const simOptions = useMemo(() => ({
-    targetCount: targetCount > 1 ? targetCount : undefined,
-    elementModifiers: Object.keys(filters.elementModifiers).length > 0 ? filters.elementModifiers : undefined,
-    buffOverrides: Object.keys(filters.buffOverrides).length > 0 ? filters.buffOverrides : undefined,
-    kbConfig: filters.kbConfig,
-    efficiencyOverrides: Object.keys(filters.efficiencyOverrides).length > 0 ? filters.efficiencyOverrides : undefined,
-  }), [targetCount, filters.elementModifiers, filters.buffOverrides, filters.kbConfig, filters.efficiencyOverrides]);
   const comparison = useEditComparison({
     changes: editChanges,
     ...simOptions,
@@ -155,17 +148,7 @@ export function Dashboard({ simulation }: DashboardProps) {
               <span className="truncate rounded bg-bg-surface px-2 py-0.5 text-[11px] text-text-muted">
                 {filterSummary}
               </span>
-              <svg
-                className={`h-3.5 w-3.5 shrink-0 text-text-muted transition-transform ${mobileSettingsOpen ? 'rotate-180' : ''}`}
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              <ChevronIcon open={mobileSettingsOpen} className="h-3.5 w-3.5 shrink-0 text-text-muted" />
             </span>
           </button>
           {mobileSettingsOpen && (
@@ -251,7 +234,7 @@ function SkillGroupToggles({ activeGroups, onToggle }: { activeGroups: Set<Skill
           className={`cursor-pointer rounded border px-2 py-0.5 text-xs font-medium transition-colors flex items-center gap-1 ${TOGGLE_OFF}`}
         >
           {label}
-          <svg className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
+          <ChevronIcon open={open} className="h-3 w-3" />
         </button>
         {open && (
           <div role="group" aria-label="Skill group filters" className="absolute left-0 top-full z-50 mt-1 min-w-[160px] rounded border border-border-default bg-bg-raised py-1 shadow-lg">
@@ -273,6 +256,14 @@ function SkillGroupToggles({ activeGroups, onToggle }: { activeGroups: Set<Skill
         )}
       </div>
     </div>
+  );
+}
+
+function ChevronIcon({ open, className }: { open: boolean; className: string }) {
+  return (
+    <svg className={`${className} transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
+      <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+    </svg>
   );
 }
 

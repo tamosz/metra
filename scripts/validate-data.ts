@@ -1,283 +1,74 @@
 /**
  * Validates all JSON data files in data/ against expected schemas and
- * cross-references. Catches structural issues (missing fields, wrong types,
- * invalid references, mismatched sums) that TypeScript can't catch because
- * data files are loaded at runtime.
- *
- * Run: npm run validate-data
+ * cross-references. Run: npm run validate-data
  */
 
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 
 const DATA_DIR = resolve(import.meta.dirname, '../data');
-
 const errors: string[] = [];
-
-function fail(file: string, message: string) {
-  errors.push(`${file}: ${message}`);
-}
-
-function loadJson(relativePath: string): unknown {
-  const fullPath = resolve(DATA_DIR, relativePath);
-  try {
-    return JSON.parse(readFileSync(fullPath, 'utf-8'));
-  } catch (err) {
-    fail(relativePath, `Failed to parse JSON: ${err instanceof Error ? err.message : String(err)}`);
-    return null;
-  }
-}
 
 const VALID_DAMAGE_FORMULAS = new Set(['standard', 'throwingStar', 'magic']);
 const VALID_CRIT_FORMULAS = new Set(['addBeforeMultiply', 'multiplicative', 'scaleOnBase']);
 const VALID_STATS = new Set(['STR', 'DEX', 'INT', 'LUK']);
 const VALID_CATEGORIES = new Set(['physical', 'mage']);
 
-// --- Validate weapons.json ---
-function validateWeapons(): Set<string> {
-  const validWeaponTypes = new Set<string>();
-  const data = loadJson('weapons.json') as { types?: unknown[] } | null;
-  if (!data) return validWeaponTypes;
-  if (!Array.isArray(data.types)) {
-    fail('weapons.json', 'Missing "types" array');
-    return validWeaponTypes;
-  }
-  for (let i = 0; i < data.types.length; i++) {
-    const w = data.types[i] as Record<string, unknown>;
-    if (typeof w.name !== 'string') {
-      fail('weapons.json', `types[${i}]: missing "name" string`);
-    } else {
-      validWeaponTypes.add(w.name);
-    }
-    if (typeof w.slashMultiplier !== 'number') fail('weapons.json', `types[${i}]: missing "slashMultiplier" number`);
-    if (typeof w.stabMultiplier !== 'number') fail('weapons.json', `types[${i}]: missing "stabMultiplier" number`);
-  }
-  return validWeaponTypes;
+function fail(file: string, message: string) {
+  errors.push(`${file}: ${message}`);
 }
 
-// --- Validate attack-speed.json ---
-function validateAttackSpeed(): Set<string> {
-  const validCategories = new Set<string>();
-  const data = loadJson('attack-speed.json') as { categories?: string[]; entries?: unknown[] } | null;
-  if (!data) return validCategories;
-  if (!Array.isArray(data.categories) || data.categories.length === 0) {
-    fail('attack-speed.json', 'Missing or empty "categories" array');
-    return validCategories;
+function loadJson(relativePath: string): unknown {
+  try {
+    return JSON.parse(readFileSync(resolve(DATA_DIR, relativePath), 'utf-8'));
+  } catch (err) {
+    fail(relativePath, `Failed to parse JSON: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
   }
-  for (const cat of data.categories) {
-    if (typeof cat === 'string') validCategories.add(cat);
-  }
-  if (!Array.isArray(data.entries) || data.entries.length === 0) {
-    fail('attack-speed.json', 'Missing or empty "entries" array');
-    return validCategories;
-  }
-  for (let i = 0; i < data.entries.length; i++) {
-    const entry = data.entries[i] as Record<string, unknown>;
-    if (typeof entry.speed !== 'number') fail('attack-speed.json', `entries[${i}]: missing "speed" number`);
-    if (typeof entry.times !== 'object' || entry.times === null) {
-      fail('attack-speed.json', `entries[${i}]: missing "times" object`);
-    } else {
-      for (const cat of data.categories) {
-        if (typeof (entry.times as Record<string, unknown>)[cat] !== 'number') {
-          fail('attack-speed.json', `entries[${i}]: missing time for category "${cat}"`);
-        }
-      }
-    }
-  }
-  return validCategories;
 }
 
-// --- Validate mw.json ---
-function validateMW() {
-  const data = loadJson('mw.json') as { entries?: unknown[] } | null;
-  if (!data) return;
-  if (!Array.isArray(data.entries) || data.entries.length === 0) {
-    fail('mw.json', 'Missing or empty "entries" array');
+function assertNonEmptyString(file: string, label: string, val: unknown): val is string {
+  if (typeof val !== 'string' || val.trim() === '') {
+    fail(file, `Missing or empty "${label}" string`);
+    return false;
+  }
+  return true;
+}
+
+function assertNumber(
+  file: string,
+  label: string,
+  val: unknown,
+  opts?: { gt?: number; gte?: number; lte?: number; int?: boolean },
+): val is number {
+  if (typeof val !== 'number') {
+    fail(file, `"${label}" must be a number, got ${val}`);
+    return false;
+  }
+  if (opts?.int && !Number.isInteger(val)) {
+    fail(file, `"${label}" must be an integer, got ${val}`);
+    return false;
+  }
+  if (opts?.gt !== undefined && val <= opts.gt) {
+    fail(file, `"${label}" must be > ${opts.gt}, got ${val}`);
+    return false;
+  }
+  if (opts?.gte !== undefined && val < opts.gte) {
+    fail(file, `"${label}" must be >= ${opts.gte}, got ${val}`);
+    return false;
+  }
+  if (opts?.lte !== undefined && val > opts.lte) {
+    fail(file, `"${label}" must be <= ${opts.lte}, got ${val}`);
+    return false;
+  }
+  return true;
+}
+
+function assertSecondaryStat(file: string, sec: unknown, required: boolean) {
+  if (sec === undefined) {
+    if (required) fail(file, '"secondaryStat" must be a string or array of strings');
     return;
   }
-  const levels = new Set<number>();
-  for (let i = 0; i < data.entries.length; i++) {
-    const entry = data.entries[i] as Record<string, unknown>;
-    if (typeof entry.level !== 'number' || !Number.isInteger(entry.level)) {
-      fail('mw.json', `entries[${i}]: "level" must be an integer`);
-    } else {
-      levels.add(entry.level);
-    }
-    if (typeof entry.multiplier !== 'number' || entry.multiplier < 1) {
-      fail('mw.json', `entries[${i}]: "multiplier" must be >= 1, got ${entry.multiplier}`);
-    }
-  }
-  for (let level = 0; level <= 20; level++) {
-    if (!levels.has(level)) {
-      fail('mw.json', `Missing entry for MW level ${level}`);
-    }
-  }
-}
-
-// --- Validate gear-budget.json ---
-function validateGearBudget(): Record<string, number> | null {
-  const data = loadJson('gear-budget.json') as Record<string, unknown> | null;
-  if (!data) return null;
-  const requiredFields = [
-    'gearPrimary',
-    'gearSecondary',
-    'nonWeaponWATK',
-    'scrollBonus',
-    'basePrimary',
-    'baseSecondary',
-    'attackPotion',
-  ];
-  const budget: Record<string, number> = {};
-  for (const field of requiredFields) {
-    const val = data[field];
-    if (typeof val !== 'number' || val <= 0) {
-      fail('gear-budget.json', `"${field}" must be a positive number, got ${val}`);
-    } else {
-      budget[field] = val;
-    }
-  }
-  return budget;
-}
-
-// --- Validate gear-slots.json ---
-function validateGearSlots(budget: Record<string, number> | null) {
-  const data = loadJson('gear-slots.json') as Record<string, unknown> | null;
-  if (!data) return;
-  let totalPrimary = 0;
-  let totalSecondary = 0;
-  let totalWatk = 0;
-  for (const [slot, raw] of Object.entries(data)) {
-    if (typeof raw !== 'object' || raw === null) {
-      fail('gear-slots.json', `Slot "${slot}" must be an object`);
-      continue;
-    }
-    const stats = raw as Record<string, unknown>;
-    for (const key of ['primary', 'secondary', 'watk']) {
-      if (typeof stats[key] !== 'number' || (stats[key] as number) < 0) {
-        fail('gear-slots.json', `${slot}.${key} must be a non-negative number`);
-      }
-    }
-    totalPrimary += typeof stats.primary === 'number' ? stats.primary : 0;
-    totalSecondary += typeof stats.secondary === 'number' ? stats.secondary : 0;
-    totalWatk += typeof stats.watk === 'number' ? stats.watk : 0;
-  }
-  if (budget) {
-    if (budget.gearPrimary !== undefined && totalPrimary !== budget.gearPrimary) {
-      fail('gear-slots.json', `Sum of slot primary (${totalPrimary}) does not match gear-budget.json gearPrimary (${budget.gearPrimary})`);
-    }
-    if (budget.gearSecondary !== undefined && totalSecondary !== budget.gearSecondary) {
-      fail('gear-slots.json', `Sum of slot secondary (${totalSecondary}) does not match gear-budget.json gearSecondary (${budget.gearSecondary})`);
-    }
-    if (budget.nonWeaponWATK !== undefined && totalWatk !== budget.nonWeaponWATK) {
-      fail('gear-slots.json', `Sum of slot watk (${totalWatk}) does not match gear-budget.json nonWeaponWATK (${budget.nonWeaponWATK})`);
-    }
-  }
-}
-
-// --- Validate skill files ---
-function validateSkillFile(
-  filename: string,
-  validCategories: Set<string>,
-  validWeaponTypes: Set<string>,
-) {
-  const data = loadJson(`skills/${filename}`) as Record<string, unknown> | null;
-  if (!data) return;
-  const file = `skills/${filename}`;
-
-  if (typeof data.className !== 'string' || data.className.trim() === '') {
-    fail(file, 'Missing "className" string');
-  }
-  if (typeof data.mastery !== 'number' || data.mastery <= 0 || data.mastery > 1) {
-    fail(file, `"mastery" must be > 0 and <= 1, got ${data.mastery}`);
-  }
-  if (typeof data.primaryStat !== 'string' || !VALID_STATS.has(data.primaryStat)) {
-    fail(file, `"primaryStat" must be one of ${[...VALID_STATS].join('/')}, got "${data.primaryStat}"`);
-  }
-  if (data.secondaryStat !== undefined) {
-    const sec = data.secondaryStat;
-    if (typeof sec === 'string') {
-      if (!VALID_STATS.has(sec)) fail(file, `"secondaryStat" invalid: "${sec}"`);
-    } else if (Array.isArray(sec)) {
-      for (const s of sec) {
-        if (!VALID_STATS.has(s as string)) fail(file, `"secondaryStat" array contains invalid stat: "${s}"`);
-      }
-    } else {
-      fail(file, '"secondaryStat" must be a string or array of strings');
-    }
-  }
-  if (data.damageFormula !== undefined && !VALID_DAMAGE_FORMULAS.has(data.damageFormula as string)) {
-    fail(file, `Invalid "damageFormula": "${data.damageFormula}"`);
-  }
-  if (data.seCritFormula !== undefined && !VALID_CRIT_FORMULAS.has(data.seCritFormula as string)) {
-    fail(file, `Invalid "seCritFormula": "${data.seCritFormula}"`);
-  }
-
-  if (!Array.isArray(data.skills) || data.skills.length === 0) {
-    fail(file, 'Missing or empty "skills" array');
-    return;
-  }
-
-  const damageFormula = (data.damageFormula as string | undefined) ?? 'standard';
-  const isStandardFormula = damageFormula === 'standard';
-
-  const skillNames = new Set<string>();
-  for (let i = 0; i < data.skills.length; i++) {
-    const skill = data.skills[i] as Record<string, unknown>;
-    const prefix = `skills[${i}]`;
-    if (typeof skill.name !== 'string' || skill.name.trim() === '') {
-      fail(file, `${prefix}: missing "name" string`);
-    } else {
-      if (skillNames.has(skill.name)) {
-        fail(file, `${prefix}: duplicate skill name "${skill.name}"`);
-      }
-      skillNames.add(skill.name);
-    }
-    if (skill.fixedDamage === undefined) {
-      if (typeof skill.basePower !== 'number' || skill.basePower <= 0) {
-        fail(file, `${prefix} "${skill.name}": "basePower" must be > 0`);
-      }
-      if (typeof skill.multiplier !== 'number' || skill.multiplier <= 0) {
-        fail(file, `${prefix} "${skill.name}": "multiplier" must be > 0`);
-      }
-      if (typeof skill.hitCount !== 'number' || skill.hitCount <= 0 || !Number.isInteger(skill.hitCount)) {
-        fail(file, `${prefix} "${skill.name}": "hitCount" must be a positive integer`);
-      }
-    }
-    if (typeof skill.speedCategory !== 'string' || skill.speedCategory.trim() === '') {
-      fail(file, `${prefix} "${skill.name}": missing "speedCategory" string`);
-    } else if (validCategories.size > 0 && !validCategories.has(skill.speedCategory)) {
-      fail(file, `${prefix} "${skill.name}": unknown "speedCategory" "${skill.speedCategory}"`);
-    }
-    if (typeof skill.weaponType !== 'string' || skill.weaponType.trim() === '') {
-      fail(file, `${prefix} "${skill.name}": missing "weaponType" string`);
-    } else if (isStandardFormula && validWeaponTypes.size > 0 && !validWeaponTypes.has(skill.weaponType)) {
-      fail(file, `${prefix} "${skill.name}": unknown "weaponType" "${skill.weaponType}"`);
-    }
-    if (skill.maxTargets !== undefined && (typeof skill.maxTargets !== 'number' || skill.maxTargets < 1)) {
-      fail(file, `${prefix} "${skill.name}": "maxTargets" must be >= 1`);
-    }
-    if (skill.seCritFormula !== undefined && !VALID_CRIT_FORMULAS.has(skill.seCritFormula as string)) {
-      fail(file, `${prefix} "${skill.name}": invalid "seCritFormula": "${skill.seCritFormula}"`);
-    }
-  }
-}
-
-// --- Validate base files (*.base.json) ---
-function validateBaseFile(filename: string, validWeaponTypes: Set<string>) {
-  const data = loadJson(`gear-templates/${filename}`) as Record<string, unknown> | null;
-  if (!data) return;
-  const file = `gear-templates/${filename}`;
-
-  if (typeof data.className !== 'string' || data.className.trim() === '') {
-    fail(file, 'Missing "className" string');
-  }
-  if (typeof data.category !== 'string' || !VALID_CATEGORIES.has(data.category)) {
-    fail(file, `"category" must be "physical" or "mage", got "${data.category}"`);
-  }
-  if (typeof data.primaryStat !== 'string' || !VALID_STATS.has(data.primaryStat)) {
-    fail(file, `"primaryStat" must be one of ${[...VALID_STATS].join('/')}, got "${data.primaryStat}"`);
-  }
-  const sec = data.secondaryStat;
   if (typeof sec === 'string') {
     if (!VALID_STATS.has(sec)) fail(file, `"secondaryStat" invalid: "${sec}"`);
   } else if (Array.isArray(sec)) {
@@ -287,30 +78,18 @@ function validateBaseFile(filename: string, validWeaponTypes: Set<string>) {
   } else {
     fail(file, '"secondaryStat" must be a string or array of strings');
   }
-  if (typeof data.weaponType !== 'string' || data.weaponType.trim() === '') {
-    fail(file, 'Missing "weaponType" string');
-  } else if (
-    data.category === 'physical' &&
-    data.weaponType !== 'Claw' &&
-    validWeaponTypes.size > 0 &&
-    !validWeaponTypes.has(data.weaponType)
-  ) {
-    fail(file, `Unknown physical "weaponType": "${data.weaponType}"`);
-  }
-  if (typeof data.weaponSpeed !== 'number') fail(file, 'Missing "weaponSpeed" number');
-  if (typeof data.godlyCleanWATK !== 'number' || data.godlyCleanWATK <= 0) {
-    fail(file, `"godlyCleanWATK" must be > 0, got ${data.godlyCleanWATK}`);
-  }
-  if (typeof data.weaponStat !== 'number' || data.weaponStat < 0) {
-    fail(file, `"weaponStat" must be >= 0, got ${data.weaponStat}`);
-  }
-  if (typeof data.projectile !== 'number' || data.projectile < 0) {
-    fail(file, `"projectile" must be >= 0, got ${data.projectile}`);
-  }
 }
 
-// --- Validate shared gear files (e.g. mage-shared-gear.json) ---
-function validateGearBreakdown(file: string, raw: unknown) {
+function assertStatBlock(file: string, blockName: string, block: unknown) {
+  if (!block || typeof block !== 'object') {
+    fail(file, `Missing "${blockName}" object`);
+    return;
+  }
+  const stats = block as Record<string, unknown>;
+  for (const stat of VALID_STATS) assertNumber(file, `${blockName}.${stat}`, stats[stat]);
+}
+
+function assertGearBreakdown(file: string, raw: unknown) {
   if (typeof raw !== 'object' || raw === null) {
     fail(file, 'gearBreakdown must be an object');
     return;
@@ -322,96 +101,233 @@ function validateGearBreakdown(file: string, raw: unknown) {
       continue;
     }
     for (const [key, val] of Object.entries(values as Record<string, unknown>)) {
-      if (typeof val !== 'number') {
-        fail(file, `gearBreakdown.${slot}.${key} must be a number`);
+      assertNumber(file, `gearBreakdown.${slot}.${key}`, val);
+    }
+  }
+}
+
+function validateWeapons(): Set<string> {
+  const valid = new Set<string>();
+  const data = loadJson('weapons.json') as { types?: Record<string, unknown>[] } | null;
+  if (!data) return valid;
+  if (!Array.isArray(data.types)) {
+    fail('weapons.json', 'Missing "types" array');
+    return valid;
+  }
+  data.types.forEach((w, i) => {
+    if (assertNonEmptyString('weapons.json', `types[${i}].name`, w.name)) valid.add(w.name);
+    assertNumber('weapons.json', `types[${i}].slashMultiplier`, w.slashMultiplier);
+    assertNumber('weapons.json', `types[${i}].stabMultiplier`, w.stabMultiplier);
+  });
+  return valid;
+}
+
+function validateAttackSpeed(): Set<string> {
+  const valid = new Set<string>();
+  const data = loadJson('attack-speed.json') as { categories?: unknown[]; entries?: Record<string, unknown>[] } | null;
+  if (!data) return valid;
+  if (!Array.isArray(data.categories) || data.categories.length === 0) {
+    fail('attack-speed.json', 'Missing or empty "categories" array');
+    return valid;
+  }
+  for (const cat of data.categories) if (typeof cat === 'string') valid.add(cat);
+  if (!Array.isArray(data.entries) || data.entries.length === 0) {
+    fail('attack-speed.json', 'Missing or empty "entries" array');
+    return valid;
+  }
+  data.entries.forEach((entry, i) => {
+    assertNumber('attack-speed.json', `entries[${i}].speed`, entry.speed);
+    if (typeof entry.times !== 'object' || entry.times === null) {
+      fail('attack-speed.json', `entries[${i}]: missing "times" object`);
+    } else {
+      for (const cat of data.categories!) {
+        assertNumber('attack-speed.json', `entries[${i}].times.${String(cat)}`, (entry.times as Record<string, unknown>)[String(cat)]);
       }
     }
-  }
+  });
+  return valid;
 }
 
-function validateSharedGearFile(filename: string) {
-  const data = loadJson(`gear-templates/${filename}`);
+function validateMW() {
+  const data = loadJson('mw.json') as { entries?: Record<string, unknown>[] } | null;
   if (!data) return;
-  validateGearBreakdown(`gear-templates/${filename}`, data);
-}
-
-// --- Validate gear templates ---
-function validateStatBlock(file: string, blockName: string, block: unknown) {
-  const stats = block as Record<string, unknown> | undefined;
-  if (!stats || typeof stats !== 'object') {
-    fail(file, `Missing "${blockName}" object`);
+  if (!Array.isArray(data.entries) || data.entries.length === 0) {
+    fail('mw.json', 'Missing or empty "entries" array');
     return;
   }
-  for (const stat of VALID_STATS) {
-    if (typeof stats[stat] !== 'number') {
-      fail(file, `${blockName}.${stat} must be a number`);
+  const levels = new Set<number>();
+  data.entries.forEach((entry, i) => {
+    if (assertNumber('mw.json', `entries[${i}].level`, entry.level, { int: true })) levels.add(entry.level);
+    assertNumber('mw.json', `entries[${i}].multiplier`, entry.multiplier, { gte: 1 });
+  });
+  for (let level = 0; level <= 20; level++) {
+    if (!levels.has(level)) fail('mw.json', `Missing entry for MW level ${level}`);
+  }
+}
+
+function validateGearBudget(): Record<string, number> | null {
+  const data = loadJson('gear-budget.json') as Record<string, unknown> | null;
+  if (!data) return null;
+  const budget: Record<string, number> = {};
+  for (const field of ['gearPrimary', 'gearSecondary', 'nonWeaponWATK', 'scrollBonus', 'basePrimary', 'baseSecondary', 'attackPotion']) {
+    if (assertNumber('gear-budget.json', field, data[field], { gt: 0 })) budget[field] = data[field];
+  }
+  return budget;
+}
+
+function validateGearSlots(budget: Record<string, number> | null) {
+  const data = loadJson('gear-slots.json') as Record<string, unknown> | null;
+  if (!data) return;
+  const totals = { primary: 0, secondary: 0, watk: 0 };
+  for (const [slot, raw] of Object.entries(data)) {
+    if (typeof raw !== 'object' || raw === null) {
+      fail('gear-slots.json', `Slot "${slot}" must be an object`);
+      continue;
+    }
+    const stats = raw as Record<string, unknown>;
+    for (const key of ['primary', 'secondary', 'watk'] as const) {
+      if (assertNumber('gear-slots.json', `${slot}.${key}`, stats[key], { gte: 0 })) totals[key] += stats[key];
     }
   }
+  if (!budget) return;
+  const checks: [keyof typeof totals, string][] = [
+    ['primary', 'gearPrimary'],
+    ['secondary', 'gearSecondary'],
+    ['watk', 'nonWeaponWATK'],
+  ];
+  for (const [slotKey, budgetKey] of checks) {
+    if (budget[budgetKey] !== undefined && totals[slotKey] !== budget[budgetKey]) {
+      fail('gear-slots.json', `Sum of slot ${slotKey} (${totals[slotKey]}) does not match gear-budget.json ${budgetKey} (${budget[budgetKey]})`);
+    }
+  }
+}
+
+function validateSkillFile(filename: string, validCategories: Set<string>, validWeaponTypes: Set<string>) {
+  const file = `skills/${filename}`;
+  const data = loadJson(file) as Record<string, unknown> | null;
+  if (!data) return;
+
+  assertNonEmptyString(file, 'className', data.className);
+  assertNumber(file, 'mastery', data.mastery, { gt: 0, lte: 1 });
+  if (typeof data.primaryStat !== 'string' || !VALID_STATS.has(data.primaryStat)) {
+    fail(file, `"primaryStat" must be one of ${[...VALID_STATS].join('/')}, got "${data.primaryStat}"`);
+  }
+  assertSecondaryStat(file, data.secondaryStat, false);
+  if (data.damageFormula !== undefined && !VALID_DAMAGE_FORMULAS.has(data.damageFormula as string)) {
+    fail(file, `Invalid "damageFormula": "${data.damageFormula}"`);
+  }
+  if (data.seCritFormula !== undefined && !VALID_CRIT_FORMULAS.has(data.seCritFormula as string)) {
+    fail(file, `Invalid "seCritFormula": "${data.seCritFormula}"`);
+  }
+  if (!Array.isArray(data.skills) || data.skills.length === 0) {
+    fail(file, 'Missing or empty "skills" array');
+    return;
+  }
+
+  const isStandardFormula = ((data.damageFormula as string | undefined) ?? 'standard') === 'standard';
+  const skillNames = new Set<string>();
+  data.skills.forEach((raw, i) => {
+    const skill = raw as Record<string, unknown>;
+    const prefix = `skills[${i}] "${String(skill.name)}"`;
+    if (assertNonEmptyString(file, `skills[${i}].name`, skill.name)) {
+      if (skillNames.has(skill.name)) fail(file, `skills[${i}]: duplicate skill name "${skill.name}"`);
+      skillNames.add(skill.name);
+    }
+    if (skill.fixedDamage === undefined) {
+      assertNumber(file, `${prefix}.basePower`, skill.basePower, { gt: 0 });
+      assertNumber(file, `${prefix}.multiplier`, skill.multiplier, { gt: 0 });
+      assertNumber(file, `${prefix}.hitCount`, skill.hitCount, { gt: 0, int: true });
+    }
+    if (assertNonEmptyString(file, `${prefix}.speedCategory`, skill.speedCategory) && validCategories.size > 0 && !validCategories.has(skill.speedCategory)) {
+      fail(file, `${prefix}: unknown "speedCategory" "${skill.speedCategory}"`);
+    }
+    if (assertNonEmptyString(file, `${prefix}.weaponType`, skill.weaponType) && isStandardFormula && validWeaponTypes.size > 0 && !validWeaponTypes.has(skill.weaponType)) {
+      fail(file, `${prefix}: unknown "weaponType" "${skill.weaponType}"`);
+    }
+    if (skill.maxTargets !== undefined) assertNumber(file, `${prefix}.maxTargets`, skill.maxTargets, { gte: 1 });
+    if (skill.seCritFormula !== undefined && !VALID_CRIT_FORMULAS.has(skill.seCritFormula as string)) {
+      fail(file, `${prefix}: invalid "seCritFormula": "${skill.seCritFormula}"`);
+    }
+  });
+}
+
+function validateBaseFile(filename: string, validWeaponTypes: Set<string>) {
+  const file = `gear-templates/${filename}`;
+  const data = loadJson(file) as Record<string, unknown> | null;
+  if (!data) return;
+
+  assertNonEmptyString(file, 'className', data.className);
+  if (typeof data.category !== 'string' || !VALID_CATEGORIES.has(data.category)) {
+    fail(file, `"category" must be "physical" or "mage", got "${data.category}"`);
+  }
+  if (typeof data.primaryStat !== 'string' || !VALID_STATS.has(data.primaryStat)) {
+    fail(file, `"primaryStat" must be one of ${[...VALID_STATS].join('/')}, got "${data.primaryStat}"`);
+  }
+  assertSecondaryStat(file, data.secondaryStat, true);
+  if (assertNonEmptyString(file, 'weaponType', data.weaponType) && data.category === 'physical' && data.weaponType !== 'Claw' && validWeaponTypes.size > 0 && !validWeaponTypes.has(data.weaponType)) {
+    fail(file, `Unknown physical "weaponType": "${data.weaponType}"`);
+  }
+  assertNumber(file, 'weaponSpeed', data.weaponSpeed);
+  assertNumber(file, 'godlyCleanWATK', data.godlyCleanWATK, { gt: 0 });
+  assertNumber(file, 'weaponStat', data.weaponStat, { gte: 0 });
+  assertNumber(file, 'projectile', data.projectile, { gte: 0 });
 }
 
 function validateGearTemplate(filename: string) {
-  const data = loadJson(`gear-templates/${filename}`) as Record<string, unknown> | null;
-  if (!data) return;
   const file = `gear-templates/${filename}`;
+  const data = loadJson(file) as Record<string, unknown> | null;
+  if (!data) return;
 
   if (data.extends !== undefined) {
     if (typeof data.extends !== 'string' || !existsSync(resolve(DATA_DIR, `gear-templates/${data.extends}.base.json`))) {
       fail(file, `"extends" references missing base file "${String(data.extends)}.base.json"`);
     }
-    if (data.sharedGear !== undefined) {
-      if (typeof data.sharedGear !== 'string' || !existsSync(resolve(DATA_DIR, `gear-templates/${data.sharedGear}.json`))) {
-        fail(file, `"sharedGear" references missing file "${String(data.sharedGear)}.json"`);
-      }
+    if (data.sharedGear !== undefined && (typeof data.sharedGear !== 'string' || !existsSync(resolve(DATA_DIR, `gear-templates/${data.sharedGear}.json`)))) {
+      fail(file, `"sharedGear" references missing file "${String(data.sharedGear)}.json"`);
     }
-    validateStatBlock(file, 'baseStats', data.baseStats);
-    if (typeof data.attackPotion !== 'number' || data.attackPotion <= 0) {
-      fail(file, '"attackPotion" must be a positive number');
-    }
-    validateGearBreakdown(file, data.gearBreakdown);
+    assertStatBlock(file, 'baseStats', data.baseStats);
+    assertNumber(file, 'attackPotion', data.attackPotion, { gt: 0 });
+    assertGearBreakdown(file, data.gearBreakdown);
     return;
   }
 
-  if (typeof data.className !== 'string') fail(file, 'Missing "className" string');
-  if (typeof data.weaponType !== 'string') fail(file, 'Missing "weaponType" string');
-  if (typeof data.weaponSpeed !== 'number') fail(file, 'Missing "weaponSpeed" number');
-  if (typeof data.totalWeaponAttack !== 'number' || data.totalWeaponAttack <= 0) {
-    fail(file, '"totalWeaponAttack" must be a positive number');
-  }
-  if (typeof data.mwLevel !== 'number') fail(file, 'Missing "mwLevel" number');
-
-  validateStatBlock(file, 'baseStats', data.baseStats);
-  validateStatBlock(file, 'gearStats', data.gearStats);
+  assertNonEmptyString(file, 'className', data.className);
+  assertNonEmptyString(file, 'weaponType', data.weaponType);
+  assertNumber(file, 'weaponSpeed', data.weaponSpeed);
+  assertNumber(file, 'totalWeaponAttack', data.totalWeaponAttack, { gt: 0 });
+  assertNumber(file, 'mwLevel', data.mwLevel);
+  assertStatBlock(file, 'baseStats', data.baseStats);
+  assertStatBlock(file, 'gearStats', data.gearStats);
 }
 
-// --- Run all validations ---
 console.log('Validating data files...\n');
 
 const validWeaponTypes = validateWeapons();
 const validCategories = validateAttackSpeed();
 validateMW();
-const budget = validateGearBudget();
-validateGearSlots(budget);
+validateGearSlots(validateGearBudget());
 
 const skillFiles = readdirSync(resolve(DATA_DIR, 'skills')).filter((f) => f.endsWith('.json'));
 for (const f of skillFiles) validateSkillFile(f, validCategories, validWeaponTypes);
 
-const allTemplateDirFiles = readdirSync(resolve(DATA_DIR, 'gear-templates')).filter((f) => f.endsWith('.json'));
-const baseFiles = allTemplateDirFiles.filter((f) => f.endsWith('.base.json'));
-const sharedGearFiles = allTemplateDirFiles.filter((f) => f.startsWith('mage-shared-'));
-const templateFiles = allTemplateDirFiles.filter((f) => !f.endsWith('.base.json') && !f.startsWith('mage-shared-'));
+const templateDirFiles = readdirSync(resolve(DATA_DIR, 'gear-templates')).filter((f) => f.endsWith('.json'));
+const baseFiles = templateDirFiles.filter((f) => f.endsWith('.base.json'));
+const sharedGearFiles = templateDirFiles.filter((f) => f.startsWith('mage-shared-'));
+const templateFiles = templateDirFiles.filter((f) => !f.endsWith('.base.json') && !f.startsWith('mage-shared-'));
 
 for (const f of baseFiles) validateBaseFile(f, validWeaponTypes);
-for (const f of sharedGearFiles) validateSharedGearFile(f);
+for (const f of sharedGearFiles) {
+  const data = loadJson(`gear-templates/${f}`);
+  if (data) assertGearBreakdown(`gear-templates/${f}`, data);
+}
 for (const f of templateFiles) validateGearTemplate(f);
 
 if (errors.length > 0) {
   console.error(`Found ${errors.length} data validation error(s):\n`);
-  for (const err of errors) {
-    console.error(`  - ${err}`);
-  }
+  for (const err of errors) console.error(`  - ${err}`);
   process.exit(1);
-} else {
-  console.log(
-    `Validated ${skillFiles.length} skill files, ${baseFiles.length} base files, ${sharedGearFiles.length} shared gear files, and ${templateFiles.length} gear templates. All OK.`
-  );
 }
+
+console.log(
+  `Validated ${skillFiles.length} skill files, ${baseFiles.length} base files, ${sharedGearFiles.length} shared gear files, and ${templateFiles.length} gear templates. All OK.`,
+);

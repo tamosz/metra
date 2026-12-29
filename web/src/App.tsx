@@ -7,19 +7,19 @@ import { SimulationFiltersProvider, useSimulationFilters } from './context/Simul
 import { ProposalEditProvider, useProposalEdit } from './context/ProposalEditContext.js';
 import { useFilterPermalink } from './hooks/useFilterPermalink.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
-import type { SkillGroupId } from './utils/skill-groups.js';
 
-const GearPage = lazy(() =>
-  import('./components/GearPage.js').then((m) => ({ default: m.GearPage })),
-);
-const FormulasPage = lazy(() =>
-  import('./components/FormulasPage.js').then((m) => ({ default: m.FormulasPage })),
-);
-const PartyBuilder = lazy(() =>
-  import('./components/PartyBuilder.js').then((m) => ({ default: m.PartyBuilder })),
-);
+const GearPage = lazy(() => import('./components/GearPage.js').then((m) => ({ default: m.GearPage })));
+const FormulasPage = lazy(() => import('./components/FormulasPage.js').then((m) => ({ default: m.FormulasPage })));
+const PartyBuilder = lazy(() => import('./components/PartyBuilder.js').then((m) => ({ default: m.PartyBuilder })));
 
 type Page = 'dashboard' | 'gear' | 'formulas' | 'party';
+
+const NAV_ITEMS: { id: Page; label: string }[] = [
+  { id: 'dashboard', label: 'rankings' },
+  { id: 'gear', label: 'gear' },
+  { id: 'formulas', label: 'formulas' },
+  { id: 'party', label: 'party' },
+];
 
 export function App() {
   return (
@@ -34,13 +34,7 @@ export function App() {
 function AppContent() {
   const filters = useSimulationFilters();
   const edit = useProposalEdit();
-  const simulation = useSimulation({
-    targetCount: filters.targetCount > 1 ? filters.targetCount : undefined,
-    elementModifiers: Object.keys(filters.elementModifiers).length > 0 ? filters.elementModifiers : undefined,
-    buffOverrides: Object.keys(filters.buffOverrides).length > 0 ? filters.buffOverrides : undefined,
-    kbConfig: filters.kbConfig,
-    efficiencyOverrides: Object.keys(filters.efficiencyOverrides).length > 0 ? filters.efficiencyOverrides : undefined,
-  });
+  const simulation = useSimulation(filters.simOptions);
   const [page, setPage] = useState<Page>('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -49,11 +43,9 @@ function AppContent() {
     setMenuOpen(false);
   };
 
-  // Load from URL hash once on mount
   const loadedFromUrl = useRef(false);
   const initFromUrlRef = useRef(() => {
-    const urlParty = getPartyFromUrl();
-    if (urlParty) {
+    if (getPartyFromUrl()) {
       setPage('party');
       return;
     }
@@ -68,20 +60,11 @@ function AppContent() {
     }
     const urlFilter = getFilterFromUrl();
     if (urlFilter) {
-      if (urlFilter.buffs) filters.setBuffOverrides(urlFilter.buffs);
-      if (urlFilter.elements) filters.setElementModifiers(urlFilter.elements);
-      if (urlFilter.kb) {
-        filters.setKbEnabled(true);
-        if (urlFilter.kb.interval !== undefined) filters.setBossAttackInterval(urlFilter.kb.interval);
-        if (urlFilter.kb.accuracy !== undefined) filters.setBossAccuracy(urlFilter.kb.accuracy);
-      }
-      if (urlFilter.targets !== undefined) filters.setTargetCount(urlFilter.targets);
-      if (urlFilter.cap !== undefined) filters.setCapEnabled(urlFilter.cap);
-      if (urlFilter.groups) filters.setActiveGroups(new Set(urlFilter.groups as SkillGroupId[]));
-      if (urlFilter.breakdown !== undefined) filters.setBreakdownEnabled(urlFilter.breakdown);
+      filters.applyFilterState(urlFilter);
       setPage('dashboard');
     }
   });
+
   useEffect(() => {
     if (!loadedFromUrl.current) {
       loadedFromUrl.current = true;
@@ -93,6 +76,18 @@ function AppContent() {
   }, []);
 
   useFilterPermalink(filters);
+
+  const navButtons = NAV_ITEMS.map(({ id, label }) => (
+    <button
+      key={id}
+      onClick={() => navigate(id)}
+      className={`rounded-md border-none px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer text-left ${
+        page === id ? 'bg-bg-active text-text-bright' : 'bg-transparent text-text-muted hover:text-zinc-400'
+      }`}
+    >
+      {label}
+    </button>
+  ));
 
   return (
     <div className="min-h-screen bg-bg text-text-primary">
@@ -113,28 +108,11 @@ function AppContent() {
             >
               metra
             </h1>
-            <span className="text-[10px] font-medium tracking-[0.2em] text-text-dim">
-              royals dps
-            </span>
+            <span className="text-[10px] font-medium tracking-[0.2em] text-text-dim">royals dps</span>
           </button>
 
-          {/* Desktop nav */}
-          <nav className="hidden gap-1 md:flex">
-            <NavButton active={page === 'dashboard'} onClick={() => navigate('dashboard')}>
-              rankings
-            </NavButton>
-            <NavButton active={page === 'gear'} onClick={() => navigate('gear')}>
-              gear
-            </NavButton>
-            <NavButton active={page === 'formulas'} onClick={() => navigate('formulas')}>
-              formulas
-            </NavButton>
-            <NavButton active={page === 'party'} onClick={() => navigate('party')}>
-              party
-            </NavButton>
-          </nav>
+          <nav className="hidden gap-1 md:flex">{navButtons}</nav>
 
-          {/* Hamburger button */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className="ml-auto cursor-pointer border-none bg-transparent p-1 text-text-muted md:hidden"
@@ -157,76 +135,19 @@ function AppContent() {
           </button>
         </div>
 
-        {/* Mobile dropdown */}
-        {menuOpen && (
-          <nav className="mt-3 flex flex-col gap-1 md:hidden">
-            <NavButton active={page === 'dashboard'} onClick={() => navigate('dashboard')}>
-              rankings
-            </NavButton>
-            <NavButton active={page === 'gear'} onClick={() => navigate('gear')}>
-              gear
-            </NavButton>
-            <NavButton active={page === 'formulas'} onClick={() => navigate('formulas')}>
-              formulas
-            </NavButton>
-            <NavButton active={page === 'party'} onClick={() => navigate('party')}>
-              party
-            </NavButton>
-          </nav>
-        )}
+        {menuOpen && <nav className="mt-3 flex flex-col gap-1 md:hidden">{navButtons}</nav>}
       </header>
 
       <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-8">
-        {page === 'dashboard' && (
-          <ErrorBoundary>
-            <Dashboard simulation={simulation} />
-          </ErrorBoundary>
-        )}
-        {page === 'gear' && (
-          <ErrorBoundary>
-            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
-              <GearPage />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-        {page === 'formulas' && (
-          <ErrorBoundary>
-            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
-              <FormulasPage />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-        {page === 'party' && (
-          <ErrorBoundary>
-            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
-              <PartyBuilder />
-            </Suspense>
-          </ErrorBoundary>
-        )}
+        <ErrorBoundary>
+          <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
+            {page === 'dashboard' && <Dashboard simulation={simulation} />}
+            {page === 'gear' && <GearPage />}
+            {page === 'formulas' && <FormulasPage />}
+            {page === 'party' && <PartyBuilder />}
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
-  );
-}
-
-function NavButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`rounded-md border-none px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer text-left ${
-        active
-          ? 'bg-bg-active text-text-bright'
-          : 'bg-transparent text-text-muted hover:text-zinc-400'
-      }`}
-    >
-      {children}
-    </button>
   );
 }

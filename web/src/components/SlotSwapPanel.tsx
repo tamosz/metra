@@ -1,6 +1,7 @@
 import type { SlotSwapOption } from '../hooks/usePartySimulation.js';
-import { discoveredData } from '../data/bundle.js';
+import { getClassDisplayName } from '../data/bundle.js';
 import { getClassColor } from '../utils/class-colors.js';
+import { formatDps } from '../utils/format.js';
 
 interface SlotSwapPanelProps {
   currentClassName: string;
@@ -8,8 +9,7 @@ interface SlotSwapPanelProps {
 }
 
 export function SlotSwapPanel({ currentClassName, options }: SlotSwapPanelProps) {
-  const { classDataMap } = discoveredData;
-  const currentDisplayName = classDataMap.get(currentClassName)?.className ?? currentClassName;
+  const currentDisplayName = getClassDisplayName(currentClassName);
 
   return (
     <div className="mt-4">
@@ -26,7 +26,7 @@ export function SlotSwapPanel({ currentClassName, options }: SlotSwapPanelProps)
           </thead>
           <tbody>
             {options.map((option) => {
-              const displayName = classDataMap.get(option.className)?.className ?? option.className;
+              const displayName = getClassDisplayName(option.className);
               const color = getClassColor(displayName);
               const isCurrent = option.className === currentClassName;
 
@@ -51,11 +51,11 @@ export function SlotSwapPanel({ currentClassName, options }: SlotSwapPanelProps)
                       <span className="text-text-dim">—</span>
                     ) : option.partyDpsDelta >= 0 ? (
                       <span style={{ color: 'rgb(34, 197, 94)' }}>
-                        +{Math.round(option.partyDpsDelta).toLocaleString()}
+                        +{formatDps(option.partyDpsDelta)}
                       </span>
                     ) : (
                       <span style={{ color: 'rgb(239, 68, 68)' }}>
-                        {Math.round(option.partyDpsDelta).toLocaleString()}
+                        {formatDps(option.partyDpsDelta)}
                       </span>
                     )}
                   </td>

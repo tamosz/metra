@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveActiveScenario } from './scenario.js';
+import { resolveActiveScenario } from './scenario-builder.js';
 import type { ScenarioResult } from '@engine/proposals/types.js';
 
 function makeResult(scenario: string): ScenarioResult {

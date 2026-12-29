@@ -7,17 +7,11 @@ import {
   discoveredData,
   gameData,
 } from '../data/bundle.js';
-import type { BuffOverrides } from '../components/BuffToggles.js';
 import { buildScenarios } from '../utils/scenario-builder.js';
-import type { KbConfig } from './useSimulation.js';
+import type { SimulationOptions } from './useSimulation.js';
 
-export interface EditComparisonOptions {
+export interface EditComparisonOptions extends SimulationOptions {
   changes: ProposalChange[];
-  targetCount?: number;
-  elementModifiers?: Record<string, number>;
-  buffOverrides?: BuffOverrides;
-  kbConfig?: KbConfig;
-  efficiencyOverrides?: Record<string, number[]>;
 }
 
 export interface EditComparisonData {

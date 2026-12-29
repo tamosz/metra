@@ -1,4 +1,6 @@
-import type { CharacterBuild, DpsResult } from '@metra/engine';
+import type { CharacterBuild, DpsResult, KnockbackInfo, ComboSubResult } from '@metra/engine';
+
+export type { KnockbackInfo, ComboSubResult };
 
 /** A single change within a proposal. */
 export interface ProposalChange {
@@ -43,14 +45,6 @@ export interface ScenarioConfig {
   efficiencyOverrides?: Record<string, number[]>;
 }
 
-/** Knockback model metadata attached to simulation results when KB is active. */
-export interface KnockbackInfo {
-  dodgeChance: number;
-  kbProbability: number;
-  uptime: number;
-  recoveryTime: number;
-}
-
 /** DPS result for a single class/skill combination. */
 export interface ScenarioResult {
   className: string;
@@ -72,13 +66,6 @@ export interface ScenarioResult {
   comboSubResults?: ComboSubResult[];
   /** KB model details when knockback simulation is active. */
   kb?: KnockbackInfo;
-}
-
-/** DPS breakdown for a single sub-skill within a combo group or mixed rotation. */
-export interface ComboSubResult {
-  skillName: string;
-  dps: DpsResult;
-  weight?: number;
 }
 
 /** Delta between before and after for a single scenario. */

@@ -4,7 +4,6 @@ import {
   formatChange,
   formatPercent,
   formatRank,
-  capitalize,
   sortDeltas,
   groupDeltasByScenario,
   groupResultsByScenario,
@@ -69,12 +68,6 @@ describe('formatRank', () => {
 
   it('returns dash when before rank is undefined', () => {
     expect(formatRank(undefined, 3)).toBe('-');
-  });
-});
-
-describe('capitalize', () => {
-  it('capitalizes the first letter of a string', () => {
-    expect(capitalize('hello')).toBe('Hello');
   });
 });
 
