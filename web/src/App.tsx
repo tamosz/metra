@@ -1,8 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Dashboard } from './components/Dashboard.js';
-import { GearPage } from './components/GearPage.js';
-import { FormulasPage } from './components/FormulasPage.js';
-import { PartyBuilder } from './components/PartyBuilder.js';
 import { useSimulation } from './hooks/useSimulation.js';
 import { getProposalFromUrl, getPartyFromUrl } from './utils/url-encoding.js';
 import { getFilterFromUrl } from './utils/filter-url.js';
@@ -11,6 +8,16 @@ import { ProposalEditProvider, useProposalEdit } from './context/ProposalEditCon
 import { useFilterPermalink } from './hooks/useFilterPermalink.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
 import type { SkillGroupId } from './utils/skill-groups.js';
+
+const GearPage = lazy(() =>
+  import('./components/GearPage.js').then((m) => ({ default: m.GearPage })),
+);
+const FormulasPage = lazy(() =>
+  import('./components/FormulasPage.js').then((m) => ({ default: m.FormulasPage })),
+);
+const PartyBuilder = lazy(() =>
+  import('./components/PartyBuilder.js').then((m) => ({ default: m.PartyBuilder })),
+);
 
 type Page = 'dashboard' | 'gear' | 'formulas' | 'party';
 
@@ -42,13 +49,9 @@ function AppContent() {
     setMenuOpen(false);
   };
 
-  // Load from URL hash on mount
+  // Load from URL hash once on mount
   const loadedFromUrl = useRef(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (loadedFromUrl.current) return;
-    loadedFromUrl.current = true;
-
+  const initFromUrlRef = useRef(() => {
     const urlParty = getPartyFromUrl();
     if (urlParty) {
       setPage('party');
@@ -78,6 +81,11 @@ function AppContent() {
       if (urlFilter.breakdown !== undefined) filters.setBreakdownEnabled(urlFilter.breakdown);
       setPage('dashboard');
     }
+  });
+  useEffect(() => {
+    if (loadedFromUrl.current) return;
+    loadedFromUrl.current = true;
+    initFromUrlRef.current();
   }, []);
 
   useFilterPermalink(filters);
@@ -172,11 +180,25 @@ function AppContent() {
         )}
         {page === 'gear' && (
           <ErrorBoundary>
-            <GearPage />
+            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
+              <GearPage />
+            </Suspense>
           </ErrorBoundary>
         )}
-        {page === 'formulas' && <ErrorBoundary><FormulasPage /></ErrorBoundary>}
-        {page === 'party' && <ErrorBoundary><PartyBuilder /></ErrorBoundary>}
+        {page === 'formulas' && (
+          <ErrorBoundary>
+            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
+              <FormulasPage />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {page === 'party' && (
+          <ErrorBoundary>
+            <Suspense fallback={<div className="py-12 text-center text-sm text-text-dim">Loading...</div>}>
+              <PartyBuilder />
+            </Suspense>
+          </ErrorBoundary>
+        )}
       </main>
     </div>
   );
