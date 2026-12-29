@@ -1,14 +1,17 @@
 import { readFileSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 import {
+  computeGearTotals,
+  resolveMageBuild,
   type WeaponData,
   type AttackSpeedData,
   type MWData,
   type ClassSkillData,
   type CharacterBuild,
-  type StatName,
+  type ClassBase,
+  type GearBreakdown,
 } from '@metra/engine';
-import { computeBuild, type ClassBase } from './gear-compute.js';
+import { computeBuild } from './gear-compute.js';
 
 const DATA_DIR = resolve(import.meta.dirname, '../../data');
 
@@ -47,28 +50,6 @@ export function loadClassSkills(className: string): ClassSkillData {
   return data;
 }
 
-const STAT_NAMES: readonly StatName[] = ['STR', 'DEX', 'INT', 'LUK'];
-const ATTACK_KEYS = ['WATK', 'MATK'] as const;
-
-function computeGearTotals(
-  gearBreakdown: Record<string, Record<string, number>>
-): { gearStats: Record<StatName, number>; totalWeaponAttack: number } {
-  const gearStats: Record<StatName, number> = { STR: 0, DEX: 0, INT: 0, LUK: 0 };
-  let totalWeaponAttack = 0;
-
-  for (const [slot, values] of Object.entries(gearBreakdown)) {
-    if (slot === 'comment') continue;
-    for (const stat of STAT_NAMES) {
-      gearStats[stat] += values[stat] ?? 0;
-    }
-    for (const key of ATTACK_KEYS) {
-      totalWeaponAttack += values[key] ?? 0;
-    }
-  }
-
-  return { gearStats, totalWeaponAttack };
-}
-
 /**
  * Load a gear template JSON file and resolve it into a CharacterBuild.
  * Supports two modes:
@@ -84,8 +65,7 @@ export function loadGearTemplate(templateName: string): CharacterBuild {
     const baseName = raw.extends as string;
     const base = loadJson<ClassBase>(`gear-templates/${baseName}.base.json`);
 
-    let breakdown = raw.gearBreakdown as Record<string, Record<string, number>> | undefined;
-    if (!breakdown) {
+    if (!raw.gearBreakdown) {
       throw new Error(`Template "${templateName}" extends "${baseName}" but has no gearBreakdown`);
     }
     if (!raw.baseStats) {
@@ -95,34 +75,16 @@ export function loadGearTemplate(templateName: string): CharacterBuild {
       throw new Error(`Template "${templateName}" is missing attackPotion`);
     }
 
-    if (typeof raw.sharedGear === 'string') {
-      const shared = loadJson<Record<string, Record<string, number>>>(
-        `gear-templates/${raw.sharedGear}.json`
-      );
-      breakdown = { ...shared, ...breakdown };
-    }
+    const shared =
+      typeof raw.sharedGear === 'string'
+        ? loadJson<GearBreakdown>(`gear-templates/${raw.sharedGear}.json`)
+        : undefined;
 
-    const computed = computeGearTotals(breakdown);
-
-    return {
-      className: base.className,
-      baseStats: raw.baseStats as CharacterBuild['baseStats'],
-      gearStats: computed.gearStats,
-      totalWeaponAttack: computed.totalWeaponAttack,
-      weaponType: (raw.weaponType as string | undefined) ?? base.weaponType,
-      weaponSpeed: (raw.weaponSpeed as number | undefined) ?? base.weaponSpeed,
-      attackPotion: raw.attackPotion as number,
-      projectile: (raw.projectile as number | undefined) ?? base.projectile,
-      echoActive: base.echoActive ?? true,
-      mwLevel: base.mwLevel ?? 20,
-      speedInfusion: base.speedInfusion ?? true,
-      sharpEyes: base.sharpEyes ?? true,
-      shadowPartner: base.shadowPartner,
-    };
+    return resolveMageBuild(base, raw, shared, loadMW());
   }
 
   // Flat mode
-  const breakdown = raw.gearBreakdown as Record<string, Record<string, number>> | undefined;
+  const breakdown = raw.gearBreakdown as GearBreakdown | undefined;
   const computed = breakdown ? computeGearTotals(breakdown) : undefined;
 
   return {

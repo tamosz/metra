@@ -9,6 +9,7 @@ import {
   type PresetParty,
 } from '@metra/engine';
 import { discoveredData, gameData } from '../data/bundle.js';
+import { VARIANT_CLASS_SLUGS } from '../utils/class-colors.js';
 
 export interface SlotSwapOption {
   className: string;
@@ -36,12 +37,14 @@ export function usePartySimulation(members: string[]): UsePartySimulationResult 
       if (!preset.autoComputed) return preset;
       try {
         if (preset.name === 'Meta') {
-          const opt = findOptimalParty(classDataMap, builds, gameData);
+          const opt = findOptimalParty(classDataMap, builds, gameData, 6, {
+            excluded: [...VARIANT_CLASS_SLUGS],
+          });
           return { ...preset, members: opt.optimal.members.map(m => ({ className: m.className })) };
         }
         if (preset.name === 'No Support') {
           const opt = findOptimalParty(classDataMap, builds, gameData, 6,
-            { excluded: ['bowmaster', 'marksman', 'bucc'] });
+            { excluded: ['bowmaster', 'marksman', 'bucc', ...VARIANT_CLASS_SLUGS] });
           return { ...preset, members: opt.optimal.members.map(m => ({ className: m.className })) };
         }
       } catch {
@@ -53,7 +56,9 @@ export function usePartySimulation(members: string[]): UsePartySimulationResult 
 
   const slotSwapOptions = useMemo(() => {
     if (!result) return () => [];
-    const allClasses = [...classDataMap.keys()].filter(c => builds.has(c));
+    const allClasses = [...classDataMap.keys()].filter(
+      c => builds.has(c) && !VARIANT_CLASS_SLUGS.has(c),
+    );
     return (memberIndex: number): SlotSwapOption[] => {
       const options: SlotSwapOption[] = [];
       for (const candidate of allClasses) {
