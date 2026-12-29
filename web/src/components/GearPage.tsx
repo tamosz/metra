@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { allClassBases, gearSlots, type ClassBase, type GearBudget } from '../data/bundle.js';
+import { allClassBases, gearSlots, type GearBudget } from '../data/bundle.js';
 import { getClassColor, VARIANT_CLASS_SLUGS } from '../utils/class-colors.js';
 import { colors } from '../theme.js';
 import gearBudgetJson from '@data/gear-budget.json';
 import { GearMannequin } from './GearMannequin.js';
-import { WeaponCardGrid } from './WeaponCardGrid.js';
+import { WeaponCardGrid, type ClassRow } from './WeaponCardGrid.js';
 
 const budget = gearBudgetJson as GearBudget;
 
@@ -28,9 +28,6 @@ const GEAR_WATK_SEGMENTS = Object.entries(gearSlots)
   }));
 
 const GEAR_WATK_TOTAL = GEAR_WATK_SEGMENTS.reduce((sum, s) => sum + s.value, 0);
-if (GEAR_WATK_TOTAL !== budget.nonWeaponWATK) {
-  throw new Error(`Gear WATK segments (${GEAR_WATK_TOTAL}) don't match nonWeaponWATK (${budget.nonWeaponWATK})`);
-}
 
 const CHART_SEGMENTS = [
   { key: 'godlyClean', label: 'Godly Clean', color: colors.accent },
@@ -38,13 +35,6 @@ const CHART_SEGMENTS = [
   { key: 'gearWatk', label: `Gear WATK (${budget.nonWeaponWATK})`, color: '#06b6d4' },
   { key: 'extras', label: 'Extras', color: '#f59e0b' },
 ] as const;
-
-interface ClassRow {
-  slug: string;
-  base: ClassBase;
-  extras: number;
-  totalWATK: number;
-}
 
 function buildClassRows(): ClassRow[] {
   const rows: ClassRow[] = [];

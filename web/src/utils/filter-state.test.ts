@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SimulationFiltersContextType } from '../context/SimulationFiltersContext.js';
-import { FILTER_DEFAULTS } from './filter-defaults.js';
+import { FILTER_DEFAULTS } from './filter-state.js';
 import { DEFAULT_SKILL_GROUPS } from './skill-groups.js';
 import { buildFilterState, filterStatesEqual, type PresetFilterState } from './filter-state.js';
 
@@ -30,6 +30,9 @@ function makeControls(overrides: Partial<SimulationFiltersContextType> = {}): Si
     kbConfig: undefined,
     efficiencyOverrides: {},
     setEfficiencyOverrides: noop,
+    filterState: {},
+    simOptions: {},
+    applyFilterState: noop,
     resetFilters: noop,
     ...overrides,
   };

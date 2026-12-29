@@ -1,5 +1,5 @@
 import { type PartyMemberResult } from '@metra/engine';
-import { discoveredData } from '../data/bundle.js';
+import { getClassDisplayName } from '../data/bundle.js';
 import { getClassColor, getClassColorWithOpacity } from '../utils/class-colors.js';
 import { formatDps } from '../utils/format.js';
 
@@ -38,7 +38,7 @@ export function PartyGrid({ members, memberResults, onDrop, onRemove }: PartyGri
             </div>
           );
         }
-        const displayName = discoveredData.classDataMap.get(slot.className)?.className ?? slot.className;
+        const displayName = getClassDisplayName(slot.className);
         const color = getClassColor(displayName);
         return (
           <div key={i} className="relative rounded-md border border-dashed p-3 text-center"

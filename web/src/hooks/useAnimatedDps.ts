@@ -1,6 +1,11 @@
 import { useRef, useMemo, useEffect, useState } from 'react';
 import type { ScenarioResult } from '@engine/proposals/types.js';
-import { HIGH_IMPACT_THRESHOLD, UNIFORM_SHIFT_STDDEV_THRESHOLD, EMPHASIS_DEBOUNCE_MS } from '../utils/animation-config.js';
+
+export const TRANSITION_DURATION_MS = 400;
+export const EMPHASIS_DURATION_MS = 1000;
+const HIGH_IMPACT_THRESHOLD = 1.5;
+const UNIFORM_SHIFT_STDDEV_THRESHOLD = 0.05;
+const EMPHASIS_DEBOUNCE_MS = 100;
 
 export interface AnimationEntry {
   previousDps: number;

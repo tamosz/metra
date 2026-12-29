@@ -143,3 +143,7 @@ export function discoverClasses(): DiscoveryResult {
 
 export const discoveredData = discoverClasses();
 export const allClassBases = getAllClassBases();
+
+export function getClassDisplayName(slug: string): string {
+  return discoveredData.classDataMap.get(slug)?.className ?? slug;
+}

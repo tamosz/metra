@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useState, useMemo, type ReactNode } from 'react';
 import type { BuffOverrides } from '../components/BuffToggles.js';
-import type { KbConfig } from '../hooks/useSimulation.js';
-import { FILTER_DEFAULTS, defaultActiveGroups, defaultBuffOverrides, defaultElementModifiers } from '../utils/filter-defaults.js';
+import type { KbConfig, SimulationOptions } from '../hooks/useSimulation.js';
+import { buildFilterState, defaultActiveGroups, FILTER_DEFAULTS } from '../utils/filter-state.js';
+import type { FilterState } from '../utils/filter-url.js';
 import type { SkillGroupId } from '../utils/skill-groups.js';
 
 export interface SimulationFiltersContextType {
@@ -27,6 +28,9 @@ export interface SimulationFiltersContextType {
   activeGroups: Set<SkillGroupId>;
   setActiveGroups: (groups: Set<SkillGroupId>) => void;
   toggleGroup: (id: SkillGroupId) => void;
+  filterState: FilterState;
+  simOptions: SimulationOptions;
+  applyFilterState: (state: FilterState, resetFirst?: boolean) => void;
   resetFilters: () => void;
 }
 
@@ -51,10 +55,35 @@ export function SimulationFiltersProvider({ children }: { children: ReactNode })
     setBossAttackInterval(FILTER_DEFAULTS.bossAttackInterval);
     setBossAccuracy(FILTER_DEFAULTS.bossAccuracy);
     setBreakdownEnabled(FILTER_DEFAULTS.breakdownEnabled);
-    setBuffOverrides(defaultBuffOverrides());
-    setElementModifiers(defaultElementModifiers());
+    setBuffOverrides({});
+    setElementModifiers({});
     setEfficiencyOverrides({});
     setActiveGroups(defaultActiveGroups());
+  }, []);
+
+  const applyFilterState = useCallback((state: FilterState, resetFirst = false) => {
+    if (resetFirst) {
+      setBuffOverrides({});
+      setElementModifiers({});
+      setKbEnabled(FILTER_DEFAULTS.kbEnabled);
+      setBossAttackInterval(FILTER_DEFAULTS.bossAttackInterval);
+      setBossAccuracy(FILTER_DEFAULTS.bossAccuracy);
+      setTargetCount(FILTER_DEFAULTS.targetCount);
+      setCapEnabled(FILTER_DEFAULTS.capEnabled);
+      setActiveGroups(defaultActiveGroups());
+      setBreakdownEnabled(FILTER_DEFAULTS.breakdownEnabled);
+    }
+    if (state.buffs) setBuffOverrides(state.buffs);
+    if (state.elements) setElementModifiers(state.elements);
+    if (state.kb) {
+      setKbEnabled(true);
+      if (state.kb.interval !== undefined) setBossAttackInterval(state.kb.interval);
+      if (state.kb.accuracy !== undefined) setBossAccuracy(state.kb.accuracy);
+    }
+    if (state.targets !== undefined) setTargetCount(state.targets);
+    if (state.cap !== undefined) setCapEnabled(state.cap);
+    if (state.groups) setActiveGroups(new Set(state.groups as SkillGroupId[]));
+    if (state.breakdown !== undefined) setBreakdownEnabled(state.breakdown);
   }, []);
 
   const toggleGroup = useCallback((id: SkillGroupId) => {
@@ -70,6 +99,29 @@ export function SimulationFiltersProvider({ children }: { children: ReactNode })
     () => (kbEnabled ? { bossAttackInterval, bossAccuracy } : undefined),
     [kbEnabled, bossAttackInterval, bossAccuracy],
   );
+
+  const filterState = useMemo(
+    () => buildFilterState({
+      buffOverrides,
+      elementModifiers,
+      kbEnabled,
+      bossAttackInterval,
+      bossAccuracy,
+      targetCount,
+      capEnabled,
+      activeGroups,
+      breakdownEnabled,
+    }),
+    [buffOverrides, elementModifiers, kbEnabled, bossAttackInterval, bossAccuracy, targetCount, capEnabled, activeGroups, breakdownEnabled],
+  );
+
+  const simOptions = useMemo<SimulationOptions>(() => ({
+    targetCount: targetCount > 1 ? targetCount : undefined,
+    elementModifiers: Object.keys(elementModifiers).length > 0 ? elementModifiers : undefined,
+    buffOverrides: Object.keys(buffOverrides).length > 0 ? buffOverrides : undefined,
+    kbConfig,
+    efficiencyOverrides: Object.keys(efficiencyOverrides).length > 0 ? efficiencyOverrides : undefined,
+  }), [targetCount, elementModifiers, buffOverrides, kbConfig, efficiencyOverrides]);
 
   const value = useMemo(
     () => ({
@@ -95,9 +147,12 @@ export function SimulationFiltersProvider({ children }: { children: ReactNode })
       activeGroups,
       setActiveGroups,
       toggleGroup,
+      filterState,
+      simOptions,
+      applyFilterState,
       resetFilters,
     }),
-    [targetCount, elementModifiers, buffOverrides, kbEnabled, bossAttackInterval, bossAccuracy, capEnabled, kbConfig, efficiencyOverrides, breakdownEnabled, activeGroups, toggleGroup, resetFilters],
+    [targetCount, elementModifiers, buffOverrides, kbEnabled, bossAttackInterval, bossAccuracy, capEnabled, kbConfig, efficiencyOverrides, breakdownEnabled, activeGroups, toggleGroup, filterState, simOptions, applyFilterState, resetFilters],
   );
 
   return (

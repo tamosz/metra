@@ -23,14 +23,17 @@ export const BUILTIN_PRESETS: FilterPreset[] = [
 const USER_KEY = 'royals-sim:filter-presets';
 const DISMISSED_KEY = 'royals-sim:filter-presets:dismissed';
 
-export function loadUserPresets(): FilterPreset[] {
+function readJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(USER_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as FilterPreset[];
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
+}
+
+export function loadUserPresets(): FilterPreset[] {
+  return readJson<FilterPreset[]>(USER_KEY, []);
 }
 
 export function saveUserPresets(presets: FilterPreset[]): void {
@@ -38,13 +41,7 @@ export function saveUserPresets(presets: FilterPreset[]): void {
 }
 
 export function loadDismissedIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(DISMISSED_KEY);
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw) as string[]);
-  } catch {
-    return new Set();
-  }
+  return new Set(readJson<string[]>(DISMISSED_KEY, []));
 }
 
 export function saveDismissedIds(ids: Set<string>): void {
@@ -52,6 +49,5 @@ export function saveDismissedIds(ids: Set<string>): void {
 }
 
 export function mergePresets(userPresets: FilterPreset[], dismissedIds: Set<string>): FilterPreset[] {
-  const builtIns = BUILTIN_PRESETS.filter((p) => !dismissedIds.has(p.id));
-  return [...builtIns, ...userPresets];
+  return [...BUILTIN_PRESETS.filter((p) => !dismissedIds.has(p.id)), ...userPresets];
 }

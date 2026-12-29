@@ -16,8 +16,8 @@ import { colors } from '../theme.js';
 import { useSimulationFilters } from '../context/SimulationFiltersContext.js';
 import { buildDeltaMap, deltaMapKey } from '../utils/delta-map.js';
 import { type BuffBreakdownMap, breakdownKey } from '../hooks/useBuffBreakdown.js';
-import type { AnimatedDpsResult } from '../hooks/useAnimatedDps.js';
-import { TRANSITION_DURATION_MS } from '../utils/animation-config.js';
+import { TRANSITION_DURATION_MS, type AnimatedDpsResult } from '../hooks/useAnimatedDps.js';
+import { formatDps } from '../utils/format.js';
 
 // Custom bar shape that overlays a ghost bar showing the baseline DPS when an edit change is active.
 // Recharts renders multiple <Bar> components side-by-side (grouped), so we use a single Bar with a
@@ -136,7 +136,6 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
     return {
       label: r.className,
       skillLabel: r.skillName,
-      sublabel: r.skillName,
       uid,
       dps,
       className: r.className,
@@ -272,7 +271,7 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
                   </div>
                   <div className="text-text-secondary">{d.skillLabel}</div>
                   <div className="mt-1 tabular-nums">
-                    {d.dps.toLocaleString()} DPS
+                    {formatDps(d.dps)} DPS
                   </div>
                   {showStacked && d.dps > 0 && (
                     <div className="mt-1.5 border-t border-border-subtle pt-1.5 space-y-0.5 tabular-nums">
@@ -285,10 +284,10 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
                   {d.baselineDps !== undefined && (
                     <>
                       <div className="mt-1 text-text-dim">
-                        Before: {d.baselineDps.toLocaleString()} DPS
+                        Before: {formatDps(d.baselineDps)} DPS
                       </div>
                       <div className={d.dps > d.baselineDps ? 'text-emerald-400' : 'text-red-400'}>
-                        {d.dps > d.baselineDps ? '+' : ''}{(d.dps - d.baselineDps).toLocaleString()} DPS
+                        {d.dps > d.baselineDps ? '+' : ''}{formatDps(d.dps - d.baselineDps)} DPS
                         ({((d.dps - d.baselineDps) / d.baselineDps * 100).toFixed(1)}%)
                       </div>
                     </>
@@ -369,7 +368,7 @@ function BreakdownLine({ label, value, total, color }: { label: string; value: n
     <div className="flex items-center gap-1.5">
       <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: color }} />
       <span className="text-text-muted">{label}</span>
-      <span className="ml-auto">{value.toLocaleString()}</span>
+      <span className="ml-auto">{formatDps(value)}</span>
       <span className="text-text-dim">({pct}%)</span>
     </div>
   );

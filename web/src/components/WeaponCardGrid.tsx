@@ -5,7 +5,7 @@ import gearBudgetJson from '@data/gear-budget.json';
 
 const budget = gearBudgetJson as GearBudget;
 
-interface ClassRow {
+export interface ClassRow {
   slug: string;
   base: ClassBase;
   extras: number;

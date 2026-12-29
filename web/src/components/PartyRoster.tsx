@@ -1,4 +1,4 @@
-import { discoveredData } from '../data/bundle.js';
+import { discoveredData, getClassDisplayName } from '../data/bundle.js';
 import { getClassColor, VARIANT_CLASSES } from '../utils/class-colors.js';
 
 interface PartyRosterProps {
@@ -6,7 +6,7 @@ interface PartyRosterProps {
 }
 
 export function PartyRoster({ onAddMember }: PartyRosterProps) {
-  const { classNames, classDataMap } = discoveredData;
+  const { classNames } = discoveredData;
 
   return (
     <div className="flex w-full flex-shrink-0 flex-col border-b border-border-default pb-3 md:w-[172px] md:border-b-0 md:border-r md:pb-0 md:pr-3">
@@ -14,11 +14,8 @@ export function PartyRoster({ onAddMember }: PartyRosterProps) {
         Class Roster
       </div>
       <div className="flex flex-wrap gap-1.5 md:flex-col">
-        {classNames.filter((slug) => {
-          const name = classDataMap.get(slug)?.className ?? slug;
-          return !VARIANT_CLASSES.has(name);
-        }).map((slug) => {
-          const displayName = classDataMap.get(slug)?.className ?? slug;
+        {classNames.filter((slug) => !VARIANT_CLASSES.has(getClassDisplayName(slug))).map((slug) => {
+          const displayName = getClassDisplayName(slug);
           const color = getClassColor(displayName);
           return (
             <button

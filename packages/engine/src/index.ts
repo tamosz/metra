@@ -17,6 +17,8 @@ export {
   type ClassSkillData,
   type CharacterBuild,
   type GameData,
+  type KnockbackInfo,
+  type ComboSubResult,
 } from './types.js';
 
 // Damage calculation
@@ -49,6 +51,15 @@ export {
 
 // DPS
 export { calculateSkillDps, type DpsResult } from './dps.js';
+
+// Class skill evaluation (shared by simulator and party engine)
+export {
+  evaluateClassSkills,
+  scaleDpsResult,
+  targetCountFactor,
+  type SkillEvaluationOptions,
+  type EvaluatedSkillResult,
+} from './evaluate.js';
 
 // Knockback
 export {

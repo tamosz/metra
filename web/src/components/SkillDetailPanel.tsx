@@ -63,49 +63,25 @@ function SkillDetailPanelInner({
     >
       {showEditFields && (
         <div className="border-b border-border-subtle mb-3 pb-3">
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {Object.entries(skillFields).map(([field, original]) => {
-              const changed = activeChanges?.[field];
-              const hasChange = changed !== undefined;
-              return (
-                <FieldInput
-                  key={`${field}-${changed ?? original}`}
-                  field={field}
-                  label={FIELD_LABELS[field] ?? field}
-                  defaultValue={hasChange ? changed : original}
-                  original={original}
-                  hasChange={hasChange}
-                  onCommit={onFieldChange}
-                />
-              );
-            })}
-          </div>
+          <EditableFieldsRow
+            keyPrefix=""
+            skillFields={skillFields}
+            activeChanges={activeChanges}
+            onCommit={onFieldChange}
+          />
         </div>
       )}
       {showComboEditFields && (
         <div className="border-b border-border-subtle mb-3 pb-3 flex flex-col gap-3">
           {comboSkills.map((sub) => (
             <div key={sub.target}>
-              <div className={`${SECTION_LABEL} mb-1.5`}>
-                {sub.name}
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {Object.entries(sub.skillFields).map(([field, original]) => {
-                  const changed = sub.activeChanges[field];
-                  const hasChange = changed !== undefined;
-                  return (
-                    <FieldInput
-                      key={`${sub.target}-${field}-${changed ?? original}`}
-                      field={field}
-                      label={FIELD_LABELS[field] ?? field}
-                      defaultValue={hasChange ? changed : original}
-                      original={original}
-                      hasChange={hasChange}
-                      onCommit={(f, value, orig) => onComboFieldChange?.(sub.target, f, value, orig)}
-                    />
-                  );
-                })}
-              </div>
+              <div className={`${SECTION_LABEL} mb-1.5`}>{sub.name}</div>
+              <EditableFieldsRow
+                keyPrefix={`${sub.target}-`}
+                skillFields={sub.skillFields}
+                activeChanges={sub.activeChanges}
+                onCommit={(f, value, orig) => onComboFieldChange?.(sub.target, f, value, orig)}
+              />
             </div>
           ))}
         </div>
@@ -228,6 +204,38 @@ function StatRow({
       >
         {value}
       </span>
+    </div>
+  );
+}
+
+function EditableFieldsRow({
+  keyPrefix,
+  skillFields,
+  activeChanges,
+  onCommit,
+}: {
+  keyPrefix: string;
+  skillFields: Record<string, number>;
+  activeChanges?: Record<string, number>;
+  onCommit?: (field: string, value: number, original: number) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2">
+      {Object.entries(skillFields).map(([field, original]) => {
+        const changed = activeChanges?.[field];
+        const hasChange = changed !== undefined;
+        return (
+          <FieldInput
+            key={`${keyPrefix}${field}-${changed ?? original}`}
+            field={field}
+            label={FIELD_LABELS[field] ?? field}
+            defaultValue={hasChange ? changed : original}
+            original={original}
+            hasChange={hasChange}
+            onCommit={onCommit}
+          />
+        );
+      })}
     </div>
   );
 }
