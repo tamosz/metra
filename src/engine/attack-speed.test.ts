@@ -14,19 +14,15 @@ beforeAll(() => {
 
 describe('resolveEffectiveWeaponSpeed', () => {
   it('reduces by 4 with SI (booster + SI)', () => {
-    // Weapon speed 6 with SI: max(2, 6-4) = 2
     expect(resolveEffectiveWeaponSpeed(6, true)).toBe(2);
   });
 
   it('reduces by 2 without SI (booster only)', () => {
-    // Weapon speed 6 without SI: max(2, 6-2) = 4
     expect(resolveEffectiveWeaponSpeed(6, false)).toBe(4);
   });
 
   it('clamps to minimum speed 2', () => {
-    // Weapon speed 5 with SI: max(2, 5-4) = max(2, 1) = 2
     expect(resolveEffectiveWeaponSpeed(5, true)).toBe(2);
-    // Weapon speed 3 with SI: max(2, 3-4) = max(2, -1) = 2
     expect(resolveEffectiveWeaponSpeed(3, true)).toBe(2);
   });
 
@@ -68,14 +64,12 @@ describe('lookupAttackTime', () => {
 
   describe('VLOOKUP approximate match', () => {
     it('falls back to largest speed <= effectiveSpeed for unlisted speed', () => {
-      // Speed 7 not in data (max is 6), should fall back to speed 6
       const result = lookupAttackTime(attackSpeedData, 7, 'Brandish');
       const expected = lookupAttackTime(attackSpeedData, 6, 'Brandish');
       expect(result).toBe(expected);
     });
 
     it('falls back correctly for large unlisted speed', () => {
-      // Speed 10 should also fall back to speed 6
       const result = lookupAttackTime(attackSpeedData, 10, 'Crusher');
       const expected = lookupAttackTime(attackSpeedData, 6, 'Crusher');
       expect(result).toBe(expected);

@@ -17,18 +17,15 @@ describe('calculateMarginalGains', () => {
 
     const gains = calculateMarginalGains(build, classData, skill, gameData);
 
-    // Should have 3 entries: WATK, STR (primary), DEX (secondary)
     expect(gains).toHaveLength(3);
     expect(gains.map(g => g.stat)).toEqual(expect.arrayContaining(['WATK', 'STR', 'DEX']));
 
-    // All gains should be positive
     for (const g of gains) {
       expect(g.dpsGain).toBeGreaterThan(0);
       expect(g.percentGain).toBeGreaterThan(0);
       expect(g.currentValue).toBeGreaterThan(0);
     }
 
-    // Should be sorted by dpsGain descending
     for (let i = 1; i < gains.length; i++) {
       expect(gains[i - 1].dpsGain).toBeGreaterThanOrEqual(gains[i].dpsGain);
     }
@@ -51,7 +48,6 @@ describe('calculateMarginalGains', () => {
 
     const gains = calculateMarginalGains(build, classData, skill, gameData);
 
-    // Shadower: WATK, LUK (primary), STR (secondary), DEX (secondary)
     expect(gains).toHaveLength(4);
     expect(gains.map(g => g.stat)).toEqual(expect.arrayContaining(['WATK', 'LUK', 'STR', 'DEX']));
   });
@@ -63,7 +59,6 @@ describe('calculateMarginalGains', () => {
 
     const gains = calculateMarginalGains(build, classData, snipe, gameData);
 
-    // Snipe has fixedDamage — all stat gains should be 0
     for (const g of gains) {
       expect(g.dpsGain).toBe(0);
     }

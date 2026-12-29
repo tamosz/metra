@@ -18,7 +18,6 @@ describe('KbToggle', () => {
     renderWithContext();
     const kbButton = screen.getByText('KB');
     act(() => { fireEvent.click(kbButton); });
-    // After clicking, should show interval/accuracy inputs
     expect(screen.getByDisplayValue('1.5')).toBeTruthy();
     expect(screen.getByDisplayValue('250')).toBeTruthy();
   });
@@ -32,7 +31,6 @@ describe('KbToggle', () => {
 
   it('hides interval and accuracy inputs when disabled', () => {
     renderWithContext();
-    // KB starts disabled
     expect(screen.queryByDisplayValue('1.5')).toBeNull();
     expect(screen.queryByDisplayValue('250')).toBeNull();
   });

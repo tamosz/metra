@@ -17,7 +17,6 @@ export function EditPopover({ comparison }: EditPopoverProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
-  // Close on outside click
   useEffect(() => {
     function handleMouseDown(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -30,8 +29,6 @@ export function EditPopover({ comparison }: EditPopoverProps) {
     }
   }, [open]);
 
-  // Update URL when changes exist — debounce meta changes so typing in
-  // the name field doesn't thrash the URL on every keystroke.
   const metaTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (editChanges.length > 0) {

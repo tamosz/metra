@@ -48,7 +48,6 @@ describe('SkillDetailPanel', () => {
         capEnabled={true}
       />
     );
-    // Should not show formula details
     expect(screen.queryByText('520%')).toBeNull();
   });
 });

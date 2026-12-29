@@ -65,7 +65,7 @@ export function usePartySimulation(
           return { ...preset, members: opt.optimal.members.map((m) => ({ className: m.className })) };
         }
       } catch {
-        // optimization failed — return preset with empty members (will be disabled in UI)
+        // Optimization failed; return preset with empty members so UI disables it.
       }
       return preset;
     });

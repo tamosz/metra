@@ -74,7 +74,6 @@ describe('buildScenarios', () => {
     const scenarios = buildScenarios(options);
     const [baseline, training] = scenarios;
 
-    // Both should have same overrides/mods/kb
     expect(training.overrides).toEqual(baseline.overrides);
     expect(training.elementModifiers).toEqual(baseline.elementModifiers);
     expect(training.bossAttackInterval).toBe(baseline.bossAttackInterval);

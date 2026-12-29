@@ -43,17 +43,11 @@ export function computeGearTotals(
 ): { gearStats: Record<StatName, number>; totalWeaponAttack: number } {
   const gearStats: Record<StatName, number> = { STR: 0, DEX: 0, INT: 0, LUK: 0 };
   let totalWeaponAttack = 0;
-
   for (const [slot, values] of Object.entries(gearBreakdown)) {
     if (slot === 'comment') continue;
-    for (const stat of ALL_STATS) {
-      gearStats[stat] += values[stat] ?? 0;
-    }
-    for (const key of ATTACK_KEYS) {
-      totalWeaponAttack += values[key] ?? 0;
-    }
+    for (const stat of ALL_STATS) gearStats[stat] += values[stat] ?? 0;
+    for (const key of ATTACK_KEYS) totalWeaponAttack += values[key] ?? 0;
   }
-
   return { gearStats, totalWeaponAttack };
 }
 
@@ -75,42 +69,23 @@ export function computeBuildFromBudget(
   mwData: MWData,
 ): CharacterBuild {
   const totalWeaponAttack =
-    base.godlyCleanWATK +
-    budget.scrollBonus +
-    budget.nonWeaponWATK +
-    (base.passiveWATK ?? 0) +
-    (base.shieldWATK ?? 0);
-
+    base.godlyCleanWATK + budget.scrollBonus + budget.nonWeaponWATK +
+    (base.passiveWATK ?? 0) + (base.shieldWATK ?? 0);
   const primary = base.primaryStat;
-  const secondaryArr = Array.isArray(base.secondaryStat)
-    ? base.secondaryStat
-    : [base.secondaryStat];
+  const secondaryArr = Array.isArray(base.secondaryStat) ? base.secondaryStat : [base.secondaryStat];
 
-  // Gear stats: primary gets gearPrimary + weaponStat, each secondary gets gearSecondary
   const gearStats: Record<StatName, number> = { STR: 0, DEX: 0, INT: 0, LUK: 0 };
   gearStats[primary] = budget.gearPrimary + base.weaponStat;
-  for (const sec of secondaryArr) {
-    gearStats[sec] += budget.gearSecondary;
-  }
-
-  // Add shield stats
+  for (const sec of secondaryArr) gearStats[sec] += budget.gearSecondary;
   if (base.shieldStats) {
-    for (const stat of ALL_STATS) {
-      gearStats[stat] += base.shieldStats[stat] ?? 0;
-    }
+    for (const stat of ALL_STATS) gearStats[stat] += base.shieldStats[stat] ?? 0;
   }
 
-  // Base stats: each secondary gets baseSecondary (or per-class override),
-  // primary gets basePrimary (assigned last so it wins if overlap)
   const baseStats: Record<StatName, number> = { STR: 4, DEX: 4, INT: 4, LUK: 4 };
-  for (const sec of secondaryArr) {
-    baseStats[sec] = base.baseSecondaryOverride ?? budget.baseSecondary;
-  }
+  for (const sec of secondaryArr) baseStats[sec] = base.baseSecondaryOverride ?? budget.baseSecondary;
   baseStats[primary] = budget.basePrimary;
 
-  const mwLevel = base.mwLevel ?? 20;
   const equipmentAvoid = base.equipmentAvoid ?? 0;
-
   const build: CharacterBuild = {
     className: base.className,
     baseStats,
@@ -121,16 +96,14 @@ export function computeBuildFromBudget(
     attackPotion: budget.attackPotion,
     projectile: base.projectile,
     echoActive: base.echoActive ?? true,
-    mwLevel,
+    mwLevel: base.mwLevel ?? 20,
     speedInfusion: base.speedInfusion ?? true,
     sharpEyes: base.sharpEyes ?? true,
     shadowPartner: base.shadowPartner,
     equipmentAvoid,
     avoidability: 0,
   };
-
   build.avoidability = computeAvoidability(build, mwData, equipmentAvoid);
-
   return build;
 }
 
@@ -153,9 +126,7 @@ export function computeBuildAtPowerLevel(
         ) as Partial<Record<StatName, number>>)
       : undefined,
     baseSecondaryOverride:
-      base.baseSecondaryOverride != null
-        ? Math.round(base.baseSecondaryOverride * fraction)
-        : undefined,
+      base.baseSecondaryOverride != null ? Math.round(base.baseSecondaryOverride * fraction) : undefined,
   };
   return computeBuildFromBudget(scaledBase, scaleBudget(budget, fraction), mwData);
 }
@@ -167,9 +138,7 @@ export function resolveMageBuild(
   mwData: MWData,
 ): CharacterBuild {
   const templateBreakdown = rawTemplate.gearBreakdown as GearBreakdown | undefined;
-  const mergedBreakdown = sharedBreakdown
-    ? { ...sharedBreakdown, ...templateBreakdown }
-    : templateBreakdown;
+  const mergedBreakdown = sharedBreakdown ? { ...sharedBreakdown, ...templateBreakdown } : templateBreakdown;
   const computed = mergedBreakdown ? computeGearTotals(mergedBreakdown) : undefined;
   const equipmentAvoid = base.equipmentAvoid ?? 0;
 
@@ -177,23 +146,19 @@ export function resolveMageBuild(
     className: base.className,
     baseStats: rawTemplate.baseStats as CharacterBuild['baseStats'],
     gearStats: computed?.gearStats ?? (rawTemplate.gearStats as CharacterBuild['gearStats']),
-    totalWeaponAttack:
-      computed?.totalWeaponAttack ?? (rawTemplate.totalWeaponAttack as number),
+    totalWeaponAttack: computed?.totalWeaponAttack ?? (rawTemplate.totalWeaponAttack as number),
     weaponType: (rawTemplate.weaponType as string | undefined) ?? base.weaponType,
     weaponSpeed: (rawTemplate.weaponSpeed as number | undefined) ?? base.weaponSpeed,
     attackPotion: rawTemplate.attackPotion as number,
     projectile: (rawTemplate.projectile as number | undefined) ?? base.projectile,
     echoActive: (rawTemplate.echoActive as boolean | undefined) ?? base.echoActive ?? true,
     mwLevel: (rawTemplate.mwLevel as number | undefined) ?? base.mwLevel ?? 20,
-    speedInfusion:
-      (rawTemplate.speedInfusion as boolean | undefined) ?? base.speedInfusion ?? true,
+    speedInfusion: (rawTemplate.speedInfusion as boolean | undefined) ?? base.speedInfusion ?? true,
     sharpEyes: (rawTemplate.sharpEyes as boolean | undefined) ?? base.sharpEyes ?? true,
     shadowPartner: (rawTemplate.shadowPartner as boolean | undefined) ?? base.shadowPartner,
     equipmentAvoid,
     avoidability: 0,
   };
-
   build.avoidability = computeAvoidability(build, mwData, equipmentAvoid);
-
   return build;
 }

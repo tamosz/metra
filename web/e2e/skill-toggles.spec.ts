@@ -192,8 +192,6 @@ test.describe('skill group toggles', () => {
     for (const label of SKILL_GROUP_LABELS) {
       await groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true }).click();
     }
-    // Main started checked so clicking all labels turned Main off and the rest on;
-    // clicking the non-Main labels again turns everything off.
     for (const label of SKILL_GROUP_LABELS.slice(1)) {
       await groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true }).click();
     }

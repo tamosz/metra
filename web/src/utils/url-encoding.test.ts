@@ -51,7 +51,6 @@ describe('url-encoding', () => {
     const encoded = encodeProposal(proposal);
     const decoded = decodeProposal(encoded);
 
-    // validateProposal requires at least one change
     expect(decoded).toBeNull();
   });
 

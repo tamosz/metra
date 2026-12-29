@@ -136,7 +136,6 @@ describe('groupDeltasByScenario', () => {
 
   it('defaults undefined scenario to "Buffed"', () => {
     const deltaWithoutScenario = makeDelta({});
-    // Force scenario to undefined to test the fallback
     (deltaWithoutScenario as unknown as Record<string, unknown>).scenario = undefined;
 
     const groups = groupDeltasByScenario([deltaWithoutScenario]);
@@ -170,8 +169,6 @@ describe('groupResultsByScenario', () => {
     expect(groups[2].results).toHaveLength(1);
   });
 });
-
-// --- Inline helpers ---
 
 function makeDelta(overrides: Partial<DeltaEntry> = {}): DeltaEntry {
   return {

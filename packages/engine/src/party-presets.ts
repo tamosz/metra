@@ -5,137 +5,24 @@ export type PresetParty = Party & {
   autoComputed?: boolean;
 };
 
+const p = (name: string, description: string, classes: string[], autoComputed?: boolean): PresetParty => ({
+  name,
+  description,
+  members: classes.map((className) => ({ className })),
+  ...(autoComputed ? { autoComputed } : {}),
+});
+
 export const PARTY_PRESETS: PresetParty[] = [
-  {
-    name: 'Meta',
-    description: 'Highest total party DPS (auto-computed)',
-    members: [],
-    autoComputed: true,
-  },
-  {
-    name: 'No Support',
-    description: 'Pure DPS — no SE or SI',
-    members: [],
-    autoComputed: true,
-  },
-  {
-    name: 'Warriors + SI',
-    description: 'Full warrior lineup with Buccaneer for Speed Infusion',
-    members: [
-      { className: 'hero' },
-      { className: 'hero' },
-      { className: 'dark-knight' },
-      { className: 'dark-knight' },
-      { className: 'paladin' },
-      { className: 'bucc' },
-    ],
-  },
-  {
-    name: 'Rainbow',
-    description: 'One of each archetype',
-    members: [
-      { className: 'hero' },
-      { className: 'dark-knight' },
-      { className: 'night-lord' },
-      { className: 'bowmaster' },
-      { className: 'bucc' },
-      { className: 'archmage-il' },
-    ],
-  },
-  {
-    name: 'Thief Gang',
-    description: 'Crit-stacking thieves with SE support',
-    members: [
-      { className: 'night-lord' },
-      { className: 'night-lord' },
-      { className: 'night-lord' },
-      { className: 'shadower' },
-      { className: 'shadower' },
-      { className: 'bowmaster' },
-    ],
-  },
-  {
-    name: 'Pirate Crew',
-    description: 'Buccaneers and Corsairs with SE',
-    members: [
-      { className: 'bucc' },
-      { className: 'bucc' },
-      { className: 'sair' },
-      { className: 'sair' },
-      { className: 'bowmaster' },
-      { className: 'hero' },
-    ],
-  },
-  {
-    name: 'Mage Council',
-    description: 'All three mage classes with SE',
-    members: [
-      { className: 'archmage-il' },
-      { className: 'archmage-fp' },
-      { className: 'bishop' },
-      { className: 'bishop' },
-      { className: 'bowmaster' },
-      { className: 'hero' },
-    ],
-  },
-  {
-    name: 'Archer Stack',
-    description: 'Maximum ranged DPS with SI',
-    members: [
-      { className: 'bowmaster' },
-      { className: 'bowmaster' },
-      { className: 'marksman' },
-      { className: 'marksman' },
-      { className: 'hero' },
-      { className: 'bucc' },
-    ],
-  },
-  {
-    name: 'Glass Cannon',
-    description: 'Maximum single-target DPS, no defensive utility',
-    members: [
-      { className: 'night-lord' },
-      { className: 'night-lord' },
-      { className: 'night-lord' },
-      { className: 'night-lord' },
-      { className: 'bowmaster' },
-      { className: 'bucc' },
-    ],
-  },
-  {
-    name: 'One of Each',
-    description: 'No duplicates — every slot is different',
-    members: [
-      { className: 'night-lord' },
-      { className: 'bowmaster' },
-      { className: 'hero' },
-      { className: 'bucc' },
-      { className: 'dark-knight' },
-      { className: 'shadower' },
-    ],
-  },
-  {
-    name: 'Paladin Party',
-    description: 'Paladins lead the charge',
-    members: [
-      { className: 'paladin' },
-      { className: 'paladin' },
-      { className: 'paladin' },
-      { className: 'bowmaster' },
-      { className: 'bucc' },
-      { className: 'hero' },
-    ],
-  },
-  {
-    name: 'Corsair Fleet',
-    description: 'Battleships with full support',
-    members: [
-      { className: 'sair' },
-      { className: 'sair' },
-      { className: 'sair' },
-      { className: 'sair' },
-      { className: 'bowmaster' },
-      { className: 'bucc' },
-    ],
-  },
+  p('Meta', 'Highest total party DPS (auto-computed)', [], true),
+  p('No Support', 'Pure DPS — no SE or SI', [], true),
+  p('Warriors + SI', 'Full warrior lineup with Buccaneer for Speed Infusion', ['hero', 'hero', 'dark-knight', 'dark-knight', 'paladin', 'bucc']),
+  p('Rainbow', 'One of each archetype', ['hero', 'dark-knight', 'night-lord', 'bowmaster', 'bucc', 'archmage-il']),
+  p('Thief Gang', 'Crit-stacking thieves with SE support', ['night-lord', 'night-lord', 'night-lord', 'shadower', 'shadower', 'bowmaster']),
+  p('Pirate Crew', 'Buccaneers and Corsairs with SE', ['bucc', 'bucc', 'sair', 'sair', 'bowmaster', 'hero']),
+  p('Mage Council', 'All three mage classes with SE', ['archmage-il', 'archmage-fp', 'bishop', 'bishop', 'bowmaster', 'hero']),
+  p('Archer Stack', 'Maximum ranged DPS with SI', ['bowmaster', 'bowmaster', 'marksman', 'marksman', 'hero', 'bucc']),
+  p('Glass Cannon', 'Maximum single-target DPS, no defensive utility', ['night-lord', 'night-lord', 'night-lord', 'night-lord', 'bowmaster', 'bucc']),
+  p('One of Each', 'No duplicates — every slot is different', ['night-lord', 'bowmaster', 'hero', 'bucc', 'dark-knight', 'shadower']),
+  p('Paladin Party', 'Paladins lead the charge', ['paladin', 'paladin', 'paladin', 'bowmaster', 'bucc', 'hero']),
+  p('Corsair Fleet', 'Battleships with full support', ['sair', 'sair', 'sair', 'sair', 'bowmaster', 'bucc']),
 ];

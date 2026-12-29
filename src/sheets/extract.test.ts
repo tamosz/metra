@@ -42,7 +42,6 @@ describe('getCellValue', () => {
     expect(getCellValue(workbook, 'maple warrior', 'B22')).toBe(1.1);
   });
 
-
   it('reads Weapons E12 = 4.0 (1H Sword slash multiplier)', () => {
     expect(getCellValue(workbook, 'Weapons', 'E12')).toBe(4);
   });

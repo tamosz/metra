@@ -64,29 +64,24 @@ describe('End-to-end: brandish-buff-20 proposal', () => {
     );
     const report = renderComparisonReport(result);
 
-    // Report structure
     expect(report).toContain('# Proposal: Brandish +20 Base Power');
     expect(report).toContain('## Changes');
     expect(report).toContain('## DPS Comparison');
 
-    // Hero Brandish (Sword) should be buffed with positive change
     const heroDelta = result.deltas.find(
       (d) => d.className === 'Hero' && d.skillName === 'Brandish (Sword)'    )!;
     expect(heroDelta.change).toBeGreaterThan(0);
     expect(heroDelta.changePercent).toBeCloseTo(7.1, 0);
 
-    // Dark Knight unchanged
     const darkKnightDelta = result.deltas.find(
       (d) => d.className === 'Dark Knight'    )!;
     expect(darkKnightDelta.change).toBe(0);
 
-    // Night Lord unchanged (not a warrior skill)
     const nightLordDelta = result.deltas.find(
       (d) => d.className === 'Night Lord'    )!;
     expect(nightLordDelta).toBeDefined();
     expect(nightLordDelta.change).toBe(0);
 
-    // All 5 new classes appear with zero change
     for (const className of ['Bowmaster', 'Marksman', 'Corsair', 'Buccaneer', 'Shadower']) {
       const delta = result.deltas.find(
         (d) => d.className === className      );
@@ -107,29 +102,23 @@ describe('End-to-end: warrior-rebalance proposal', () => {
       gameData,
     );
 
-    // Hero goes up (Brandish buffed 260→280)
     const heroDelta = result.deltas.find(
       (d) => d.className === 'Hero' && d.skillName === 'Brandish (Sword)'    )!;
     expect(heroDelta.change).toBeGreaterThan(0);
 
-    // Dark Knight goes down (Crusher nerfed 170→150)
     const darkKnightDelta = result.deltas.find(
       (d) => d.className === 'Dark Knight'    )!;
     expect(darkKnightDelta.change).toBeLessThan(0);
 
-    // Paladin Blast (Holy) goes up (580→600)
     const paladinHolyDelta = result.deltas.find(
       (d) => d.className === 'Paladin' && d.skillName === 'Blast (Holy, Sword)'    )!;
     expect(paladinHolyDelta.change).toBeGreaterThan(0);
 
-    // With elementVariantGroup merging, only the winning variant (Holy) appears
-    // F/I/L Charge is merged away since Holy wins at neutral elements
     const paladinDeltas = result.deltas.filter(
       (d) => d.className === 'Paladin'    );
     expect(paladinDeltas).toHaveLength(1);
     expect(paladinDeltas[0].skillName).toBe('Blast (Holy, Sword)');
 
-    // Night Lord unchanged (warrior-only proposal)
     const nightLordDelta = result.deltas.find(
       (d) => d.className === 'Night Lord'    )!;
     expect(nightLordDelta).toBeDefined();
@@ -147,12 +136,10 @@ describe('End-to-end: warrior-rebalance proposal', () => {
       compareProposal(rebalance, config, classDataMap, gearTemplates, gameData)
     );
 
-    // Reports should be different
     expect(report1).not.toBe(report2);
     expect(report1).toContain('Brandish +20 Base Power');
     expect(report2).toContain('Warrior Rebalance');
 
-    // Rebalance report should show Dark Knight change (nerf)
     expect(report2).toMatch(/-\d/); // negative change value
   });
 });
@@ -238,25 +225,21 @@ describe('Special mechanics', () => {
   });
 
   it('isComposite is set on combo groups and mixed rotations, not on regular skills', () => {
-    // Combo group: Buccaneer Barrage + Demolition
     const barrageDemoCombo = buffedResults.find(
       (r) => r.className === 'Buccaneer' && r.skillName === 'Barrage + Demolition'
     );
     expect(barrageDemoCombo?.isComposite).toBe(true);
 
-    // Combo group: Shadower Boomerang Step + Assassinate
     const shadCombo = buffedResults.find(
       (r) => r.className === 'Shadower' && r.skillName === 'Boomerang Step + Assassinate'
     );
     expect(shadCombo?.isComposite).toBe(true);
 
-    // Mixed rotation: Corsair Battleship Cannon + Rapid Fire
     const practicalBossing = buffedResults.find(
       (r) => r.className === 'Corsair' && r.skillName === 'Battleship Cannon + Rapid Fire'
     );
     expect(practicalBossing?.isComposite).toBe(true);
 
-    // Non-combo skills should not have isComposite
     const heroBrandish = buffedResults.find(
       (r) => r.className === 'Hero' && r.skillName === 'Brandish (Sword)'
     );
@@ -273,10 +256,7 @@ describe('Special mechanics', () => {
       (r) => r.className === 'Buccaneer' && r.skillName === 'Barrage + Demolition'    )!;
     expect(buccCombo.dps.uncappedDps).toBeGreaterThan(0);
     expect(buccCombo.dps.capLossPercent).toBeGreaterThanOrEqual(0);
-    // uncappedDps should be >= dps (cap can only reduce damage)
     expect(buccCombo.dps.uncappedDps).toBeGreaterThanOrEqual(buccCombo.dps.dps);
-    // combo uncappedDps should be the sum of sub-skill uncappedDps, not just the first skill's value
-    // Barrage + Demolition has 2 sub-skills so total should be significantly more than a single sub-skill
     expect(buccCombo.dps.uncappedDps).toBeGreaterThan(100000);
   });
 
@@ -293,9 +273,7 @@ describe('Special mechanics', () => {
       (r) => r.className === 'Hero' && r.skillName === 'Brandish (Sword)' && r.scenario === 'Buffed'    )!;
     const heroPdr = pdrResults.find(
       (r) => r.className === 'Hero' && r.skillName === 'Brandish (Sword)' && r.scenario === 'PDR 50%'    )!;
-    // uncappedDps should be halved by PDR just like dps
     expect(heroPdr.dps.uncappedDps).toBeCloseTo(heroBuffed.dps.uncappedDps * 0.5, 0);
-    // capLossPercent should remain the same (linear scaling preserves ratio)
     expect(heroPdr.dps.capLossPercent).toBeCloseTo(heroBuffed.dps.capLossPercent, 5);
   });
 
@@ -341,7 +319,6 @@ describe('Multi-scenario baseline', () => {
     expect(report).toContain('## No Buffs');
     expect(report).toContain('## Bossing (50% PDR)');
 
-    // Snipe + Strafe combo: PDR should halve DPS
     const comboBuffed = results.find(
       (r) => r.className === 'Marksman' && r.skillName === 'Snipe + Strafe' && r.scenario === 'Buffed'    )!;
     const comboPdr = results.find(
@@ -368,7 +345,6 @@ describe('Ranking integrity', () => {
       gameData,
     );
 
-    // Group deltas by scenario
     const groups = new Map<string, typeof result.deltas>();
     for (const d of result.deltas) {
       const key = d.scenario;
@@ -379,11 +355,9 @@ describe('Ranking integrity', () => {
     expect(groups.size).toBeGreaterThan(0);
 
     for (const [key, deltas] of groups) {
-      // Both rankBefore and rankAfter should be defined
       const ranksBefore = deltas.map((d) => d.rankBefore!).sort((a, b) => a - b);
       const ranksAfter = deltas.map((d) => d.rankAfter!).sort((a, b) => a - b);
 
-      // Contiguous 1..N
       const n = deltas.length;
       const expected = Array.from({ length: n }, (_, i) => i + 1);
       expect(ranksBefore, `rankBefore for ${key}`).toEqual(expected);
@@ -413,17 +387,14 @@ describe('Multi-target training scenario', () => {
         (r) => r.className === className && r.skillName === skillName && r.scenario === scenario
       )!;
 
-    // Hero Brandish: maxTargets 3, capped at 3 even with 6 mobs
     const heroBuffed = find('Hero', 'Brandish (Sword)', 'Buffed');
     const heroTraining = find('Hero', 'Brandish (Sword)', 'Training (6 mobs)');
     expect(heroTraining.dps.dps).toBeCloseTo(heroBuffed.dps.dps * 3, 0);
 
-    // Night Lord Triple Throw: single-target (no maxTargets), unchanged
     const nightLordBuffed = find('Night Lord', 'Triple Throw', 'Buffed');
     const nightLordTraining = find('Night Lord', 'Triple Throw', 'Training (6 mobs)');
     expect(nightLordTraining.dps.dps).toBe(nightLordBuffed.dps.dps);
 
-    // Shadower BStep+Assassinate combo: BStep has maxTargets 4, Assassinate defaults to 1
     const shadBuffed = find('Shadower', 'Boomerang Step + Assassinate', 'Buffed');
     const shadTraining = find('Shadower', 'Boomerang Step + Assassinate', 'Training (6 mobs)');
     expect(shadTraining.dps.dps).toBeGreaterThan(shadBuffed.dps.dps);

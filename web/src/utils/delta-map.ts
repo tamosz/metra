@@ -1,6 +1,5 @@
 import type { DeltaEntry, ComparisonResult } from '@engine/proposals/types.js';
 
-/** Build a lookup map from comparison deltas, keyed by className\0skillName\0scenario. */
 export function buildDeltaMap(comparison: ComparisonResult | null | undefined): Map<string, DeltaEntry> | null {
   if (!comparison) return null;
   const map = new Map<string, DeltaEntry>();

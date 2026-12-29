@@ -8,8 +8,6 @@ import {
   type GameData,
 } from '@metra/engine';
 
-// ── Fixtures ───────────────────────────────────────────────────────────────────
-
 function makeBuild(className: string, overrides: Partial<CharacterBuild> = {}): CharacterBuild {
   return {
     className,
@@ -67,7 +65,6 @@ const gameData: GameData = {
   ],
 };
 
-// Three classes: alpha (highest base power), beta, gamma (lowest)
 function makeFixtures() {
   const classDataMap = new Map<string, ClassSkillData>([
     ['alpha', makeClassData('alpha', 400)],
@@ -82,14 +79,11 @@ function makeFixtures() {
   return { classDataMap, gearTemplates };
 }
 
-// ── findOptimalParty ───────────────────────────────────────────────────────────
-
 describe('findOptimalParty', () => {
   it('finds the best party from available classes', () => {
     const { classDataMap, gearTemplates } = makeFixtures();
     const result = findOptimalParty(classDataMap, gearTemplates, gameData, 2);
 
-    // Best 2-member party should prefer alpha (highest DPS)
     const optimalClasses = result.optimal.party.members.map((m) => m.className);
     expect(optimalClasses.every((c) => c === 'alpha')).toBe(true);
     expect(result.optimal.totalDps).toBeGreaterThan(0);
@@ -107,7 +101,6 @@ describe('findOptimalParty', () => {
 
   it('returns exactly topN parties when enough combinations exist', () => {
     const { classDataMap, gearTemplates } = makeFixtures();
-    // With 3 classes and party size 2, combinations with repetition = C(3+2-1,2) = 6
     const result = findOptimalParty(classDataMap, gearTemplates, gameData, 2, undefined, 3);
     expect(result.topParties).toHaveLength(3);
   });
@@ -119,7 +112,6 @@ describe('findOptimalParty', () => {
     const gearTemplates = new Map<string, CharacterBuild>([
       ['alpha', makeBuild('alpha')],
     ]);
-    // Only 1 combination with 1 class and party size 1
     const result = findOptimalParty(classDataMap, gearTemplates, gameData, 1, undefined, 10);
     expect(result.topParties).toHaveLength(1);
   });
@@ -129,7 +121,6 @@ describe('findOptimalParty', () => {
     const constraints: OptimizationConstraints = { required: ['gamma'] };
     const result = findOptimalParty(classDataMap, gearTemplates, gameData, 2, constraints);
 
-    // Every party must include 'gamma'
     for (const party of result.topParties) {
       const classNames = party.party.members.map((m) => m.className);
       expect(classNames).toContain('gamma');
@@ -184,7 +175,6 @@ describe('findOptimalParty', () => {
     ]);
     const gearTemplates = new Map<string, CharacterBuild>([
       ['alpha', makeBuild('alpha')],
-      // no 'no-gear' entry
     ]);
 
     const result = findOptimalParty(classDataMap, gearTemplates, gameData, 1);

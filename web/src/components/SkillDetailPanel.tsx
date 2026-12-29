@@ -12,20 +12,15 @@ interface SkillDetailPanelProps {
   capEnabled: boolean;
   kb?: KnockbackInfo;
   editEnabled?: boolean;
-  /** Current skill field values: { basePower: 260, multiplier: 1, ... } */
   skillFields?: Record<string, number>;
-  /** Called when user edits a field: (fieldName, newValue, originalValue) */
   onFieldChange?: (field: string, value: number, original: number) => void;
-  /** Fields with active edit changes: { basePower: 280 } */
   activeChanges?: Record<string, number>;
-  /** Sub-skills for combo group editing */
   comboSkills?: Array<{
     name: string;
     skillFields: Record<string, number>;
     activeChanges: Record<string, number>;
     target: string;
   }>;
-  /** Called when a combo sub-skill field is edited */
   onComboFieldChange?: (target: string, field: string, value: number, original: number) => void;
 }
 
@@ -88,7 +83,6 @@ function SkillDetailPanelInner({
       )}
 
       <div className="flex flex-col gap-4 md:flex-row md:gap-8">
-        {/* Formula breakdown */}
         {!isComposite && (
           <div className="flex-1 min-w-0">
             <SkillBreakdown dps={dps} critContribution={critContribution} capEnabled={capEnabled} kb={kb} />

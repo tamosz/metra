@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-// Screenshots land in web/e2e/screenshots/ (relative to CWD when running playwright from web/)
 const SC = (name: string) => `e2e/screenshots/party-${name}.png`;
 
 test.describe('party builder', () => {
@@ -23,7 +22,6 @@ test.describe('party builder', () => {
   });
 
   test('clicking a roster class adds it to the party', async ({ page }) => {
-    // Empty party — no total DPS shown yet
     await expect(page.getByText('Total Party DPS')).not.toBeVisible();
 
     await page.getByRole('button', { name: 'Hero' }).first().click();
@@ -38,7 +36,6 @@ test.describe('party builder', () => {
 
     const dpsBefore = await page.locator('.text-accent').first().textContent();
 
-    // Remove the first filled slot via its aria-labelled × button
     await page.locator('button[aria-label^="Remove"]').first().click();
 
     const dpsAfter = await page.locator('.text-accent').first().textContent();
@@ -48,7 +45,6 @@ test.describe('party builder', () => {
   });
 
   test('buff bar reflects party composition — Rainbow shows SE chip', async ({ page }) => {
-    // Rainbow includes Bowmaster which provides Sharp Eyes
     await page.getByRole('button', { name: 'Rainbow' }).click();
 
     await expect(page.getByText('Total Party DPS')).toBeVisible();

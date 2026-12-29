@@ -9,8 +9,6 @@ import {
   type Party,
 } from '@metra/engine';
 
-// ── Fixtures ──────────────────────────────────────────────────────────────────
-
 function makeBuild(overrides: Partial<CharacterBuild> = {}): CharacterBuild {
   return {
     className: 'hero',
@@ -51,7 +49,6 @@ function makeClassData(overrides: Partial<ClassSkillData> = {}): ClassSkillData 
   };
 }
 
-// Archer with SE and a single skill
 function makeArcherClassData(): ClassSkillData {
   return {
     className: 'bowmaster',
@@ -95,8 +92,6 @@ const gameData: GameData = {
     { level: 20, multiplier: 1.1 },
   ],
 };
-
-// ── resolvePartyBuffs (already covered in prior tests; just a sanity check) ──
 
 describe('resolvePartyBuffs', () => {
   it('returns all false for a party with no buff providers', () => {
@@ -147,8 +142,6 @@ describe('resolvePartyBuffs', () => {
   });
 });
 
-// ── simulateParty ─────────────────────────────────────────────────────────────
-
 describe('simulateParty', () => {
   it('returns a result for each member', () => {
     const party: Party = {
@@ -183,19 +176,16 @@ describe('simulateParty', () => {
   });
 
   it('applies SE when an archer is in the party — hero DPS higher with SE', () => {
-    // Party with SE provider
     const partyWithArcher: Party = {
       name: 'se party',
       members: [{ className: 'hero' }, { className: 'bowmaster' }],
     };
-    // Party without SE provider
     const partyNoArcher: Party = {
       name: 'no se party',
       members: [{ className: 'hero' }, { className: 'hero' }],
     };
 
     const heroData = makeClassData();
-    // Build with SE=false so the party-resolved buff is meaningful
     const heroBuildNoSE = makeBuild({ sharpEyes: false });
     const classDataMap = new Map([
       ['hero', heroData],
@@ -307,7 +297,6 @@ describe('simulateParty', () => {
     const result = simulateParty(party, classDataMap, gearTemplates, gameData);
     expect(result.members[0].skillName).toBe('Cannon + RF');
 
-    // Verify weighted DPS matches 0.8 * Cannon + 0.2 * Rapid Fire
     const cannonOnly = simulateParty(
       party,
       new Map([['hero', makeClassData({ skills: [classDataWithMixed.skills[0]] })]]),
@@ -343,19 +332,14 @@ describe('simulateParty', () => {
     );
     const hero = result.members.find((m) => m.className === 'hero')!;
     const archer = result.members.find((m) => m.className === 'bowmaster')!;
-    // Hero gets SE from archer, so party DPS > soloBaseline (no SE)
     expect(hero.soloBaseline).toBeGreaterThan(0);
     expect(hero.dps).toBeGreaterThan(hero.soloBaseline);
-    // Bowmaster provides SE to itself, so soloBaseline equals party DPS (no SI impact here)
     expect(archer.soloBaseline).toBeCloseTo(archer.dps, 5);
   });
 });
 
-// ── computeBuffAttribution ────────────────────────────────────────────────────
-
 describe('computeBuffAttribution', () => {
   it('non-buff class (two night-lords) has zero buffContribution', () => {
-    // Two night-lords provide no party buffs, so buffContribution should be zero
     const nightLordData = makeClassData({ className: 'night-lord' });
     const nightLordBuild = makeBuild({ className: 'night-lord' });
 
@@ -374,7 +358,6 @@ describe('computeBuffAttribution', () => {
   });
 
   it('archer has positive buffContribution from SE', () => {
-    // Archer provides SE to the hero — removing the archer loses SE buff benefit
     const heroData = makeClassData({ skills: [{ name: 'Brandish', basePower: 260, multiplier: 1, hitCount: 2, speedCategory: 'Brandish', weaponType: '2H Sword' }] });
     const archerData = makeArcherClassData();
     const heroBuildNoSE = makeBuild({ sharpEyes: false });
@@ -398,10 +381,7 @@ describe('computeBuffAttribution', () => {
     const archer = result.members.find((m) => m.className === 'bowmaster')!;
     expect(archer.buffContribution).toBeGreaterThan(0);
   });
-
 });
-
-// ── PartySimulationOptions ───────────────────────────────────────────────────
 
 describe('simulateParty options', () => {
   it('applies elementModifiers and picks winning elementVariantGroup', () => {

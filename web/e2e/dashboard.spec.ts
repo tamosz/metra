@@ -15,7 +15,6 @@ test.describe('dashboard', () => {
     const firstDpsCell = page.getByTestId('ranking-table').locator('tbody tr:first-child td:nth-child(4)');
     const firstDpsBefore = (await firstDpsCell.textContent())?.trim() ?? '';
 
-    // Turn off SE
     await page.getByRole('button', { name: 'SE', exact: true }).click();
 
     await expect(firstDpsCell).not.toHaveText(firstDpsBefore);
@@ -43,7 +42,6 @@ test.describe('dashboard', () => {
     const firstDpsCell = page.getByTestId('ranking-table').locator('tbody tr:first-child td:nth-child(4)');
     const firstDpsBefore = (await firstDpsCell.textContent())?.trim() ?? '';
 
-    // Enable KB modeling
     await page.getByRole('button', { name: 'KB', exact: true }).click();
 
     await expect(firstDpsCell).not.toHaveText(firstDpsBefore);
@@ -56,19 +54,15 @@ test.describe('dashboard', () => {
     const table = page.getByTestId('ranking-table');
     const dpsBefore = await table.locator('tbody tr td:nth-child(4)').allTextContents();
 
-    // Click to set Holy weak (1.5x)
     await holyButton.click();
     await expect(holyButton).toHaveClass(/emerald/);
 
-    // Click again to set Holy strong (0.5x)
     await holyButton.click();
     await expect(holyButton).toHaveClass(/red/);
 
-    // Click again to reset to neutral
     await holyButton.click();
     await expect(holyButton).not.toHaveClass(/emerald|red/);
 
-    // Wait for animated values to settle back to baseline
     await expect(table.locator('tbody tr td:nth-child(4)')).toHaveText(dpsBefore);
   });
 });

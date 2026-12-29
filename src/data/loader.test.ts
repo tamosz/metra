@@ -34,7 +34,6 @@ describe('loadAttackSpeed', () => {
     expect(attackSpeed.categories).toContain('Brandish');
     expect(attackSpeed.entries).toHaveLength(5);
 
-    // Brandish at speed 2 = 0.63s
     const speed2 = attackSpeed.entries.find((e) => e.speed === 2);
     expect(speed2!.times['Brandish']).toBe(0.63);
   });
@@ -101,7 +100,6 @@ describe('discoverClasses', () => {
   it('discovers all classes with skill files and base files', () => {
     const { classNames, classDataMap, builds } = discoverClasses();
 
-    // Should find at least the 14 implemented classes
     expect(classNames.length).toBeGreaterThanOrEqual(9);
     expect(classNames).toContain('hero');
     expect(classNames).toContain('hero-axe');
@@ -112,12 +110,10 @@ describe('discoverClasses', () => {
     expect(classNames).toContain('sair');
     expect(classNames).toContain('bucc');
 
-    // classDataMap should have entries for each class
     for (const name of classNames) {
       expect(classDataMap.has(name)).toBe(true);
     }
 
-    // builds should have one entry per class
     for (const name of classNames) {
       expect(builds.has(name), `Missing build for ${name}`).toBe(true);
     }
@@ -133,7 +129,6 @@ describe('discoverClasses', () => {
   it('mage classes use perfect template fallback', () => {
     const { builds } = discoverClasses();
 
-    // Mage classes should have builds loaded from perfect templates
     const archmageFP = builds.get('archmage-fp');
     expect(archmageFP).toBeDefined();
     expect(archmageFP!.className).toBe('Archmage F/P');

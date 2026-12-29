@@ -22,7 +22,6 @@ export function PowerScalingChart({ data }: PowerScalingChartProps) {
 
   const { points, lines } = data;
 
-  // Add 8% padding to Y domain and snap to 1000s
   const yDomain = useMemo((): [number, number] => {
     const [dataMin, dataMax] = data.yDomain;
     if (dataMax <= dataMin) return [0, 1];
@@ -36,7 +35,6 @@ export function PowerScalingChart({ data }: PowerScalingChartProps) {
   const chartHeight = isMobile ? 400 : 600;
   const rightMargin = isMobile ? 100 : 140;
 
-  // Label y-offsets to avoid overlap at the rightmost point
   const labelOffsets = useMemo(() => {
     if (points.length === 0) return new Map<string, number>();
     const lastPoint = points[points.length - 1];
@@ -55,7 +53,6 @@ export function PowerScalingChart({ data }: PowerScalingChartProps) {
     const dpsPerPixel = dpsRange / usableHeight;
     const minGapDps = (isMobile ? 22 : 24) * dpsPerPixel;
 
-    // Pass 1: push labels down when too close
     const adjusted = new Map<string, number>();
     let lastAdj = Infinity;
     for (const item of items) {
@@ -67,7 +64,6 @@ export function PowerScalingChart({ data }: PowerScalingChartProps) {
       lastAdj = adj;
     }
 
-    // Pass 2: push labels up if they fell below chart floor
     const chartFloorDps = yDomain[0];
     let prevAdj = chartFloorDps;
     for (let i = items.length - 1; i >= 0; i--) {

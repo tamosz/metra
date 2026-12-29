@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { formatClassName } from './format.js';
 
 describe('formatClassName', () => {
-  // Special aliases
   it('maps dark-knight to Dark Knight', () => { expect(formatClassName('dark-knight')).toBe('Dark Knight'); });
   it('maps night-lord to Night Lord', () => { expect(formatClassName('night-lord')).toBe('Night Lord'); });
   it('maps sair to Corsair', () => { expect(formatClassName('sair')).toBe('Corsair'); });
@@ -12,7 +11,6 @@ describe('formatClassName', () => {
   it('maps archmage-il to Archmage I/L', () => { expect(formatClassName('archmage-il')).toBe('Archmage I/L'); });
   it('maps archmage-fp to Archmage F/P', () => { expect(formatClassName('archmage-fp')).toBe('Archmage F/P'); });
 
-  // Fallback capitalization
   it('capitalizes hero', () => { expect(formatClassName('hero')).toBe('Hero'); });
   it('capitalizes bowmaster', () => { expect(formatClassName('bowmaster')).toBe('Bowmaster'); });
   it('capitalizes paladin', () => { expect(formatClassName('paladin')).toBe('Paladin'); });

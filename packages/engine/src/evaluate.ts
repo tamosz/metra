@@ -1,4 +1,4 @@
-import { calculateSkillDps, type DpsResult } from './dps.js';
+import { calculateSkillDps } from './dps.js';
 import {
   calculateDodgeChance,
   calculateKnockbackProbability,
@@ -10,6 +10,7 @@ import type {
   CharacterBuild,
   ClassSkillData,
   ComboSubResult,
+  DpsResult,
   GameData,
   KnockbackInfo,
   MixedRotation,
@@ -17,19 +18,12 @@ import type {
 } from './types.js';
 
 export interface SkillEvaluationOptions {
-  /** Physical Damage Reduction (0–1). Applied as multiplier (1 - pdr). */
   pdr?: number;
-  /** Number of mobs available for multi-target scaling. */
   targetCount?: number;
-  /** Element → damage multiplier map applied before damage cap. */
   elementModifiers?: Record<string, number>;
-  /** Boss attack interval in seconds. KB model only activates when > 0. */
   bossAttackInterval?: number;
-  /** Boss accuracy value. Defaults to Infinity (dodge ≈ 0). */
   bossAccuracy?: number;
-  /** Mixed rotation weight overrides keyed by "ClassName.Rotation Name". */
   efficiencyOverrides?: Record<string, number[]>;
-  /** When true, element variant competition compares uncapped DPS instead of capped DPS. */
   useUncappedForSelection?: boolean;
 }
 
@@ -45,10 +39,6 @@ export interface EvaluatedSkillResult {
   kb?: KnockbackInfo;
 }
 
-/**
- * Scale a DPS result's damage values (dps, averageDamage, uncappedDps) by a factor.
- * Used for PDR, multi-target scaling, and knockback uptime.
- */
 export function scaleDpsResult(result: DpsResult, factor: number): DpsResult {
   return {
     ...result,
@@ -58,11 +48,6 @@ export function scaleDpsResult(result: DpsResult, factor: number): DpsResult {
   };
 }
 
-/**
- * Compute the multi-target scaling factor.
- * When bounceDecay is in (0, 1), uses a geometric series: (1 - d^n) / (1 - d).
- * Otherwise, flat linear scaling by effectiveTargets.
- */
 export function targetCountFactor(effectiveTargets: number, bounceDecay?: number): number {
   if (bounceDecay != null && bounceDecay > 0 && bounceDecay < 1) {
     const clamped = Math.max(0.01, bounceDecay);
@@ -76,9 +61,7 @@ function resolveElementModifier(
   elementModifiers?: Record<string, number>,
 ): { modifier: number; selectedElement?: string } {
   if (!elementModifiers) return { modifier: 1 };
-  if (skill.element) {
-    return { modifier: elementModifiers[skill.element] ?? 1 };
-  }
+  if (skill.element) return { modifier: elementModifiers[skill.element] ?? 1 };
   if (skill.elementOptions) {
     let bestMod = 1;
     let selectedElement: string | undefined;
@@ -150,11 +133,6 @@ function aggregateWeighted(
   };
 }
 
-/**
- * Evaluate all skills for a single class & build under the given scenario options.
- * Handles element modifiers, PDR, multi-target scaling, knockback uptime,
- * element variant competition, combo groups, and mixed rotations.
- */
 export function evaluateClassSkills(
   build: CharacterBuild,
   classData: ClassSkillData,
@@ -172,22 +150,14 @@ export function evaluateClassSkills(
       options.bossAccuracy ?? Infinity,
       isThief ? { minDodge: 0.05, maxDodge: 0.95 } : undefined,
     );
-    kbProbability = calculateKnockbackProbability(
-      kbDodgeChance,
-      classData.stanceRate ?? 0,
-      classData.shadowShifterRate ?? 0,
-    );
+    kbProbability = calculateKnockbackProbability(kbDodgeChance, classData.stanceRate ?? 0, classData.shadowShifterRate ?? 0);
   }
 
   const skillResults: { skill: SkillEntry; result: EvaluatedSkillResult }[] = [];
   const skillResultsByName = new Map<string, EvaluatedSkillResult>();
 
   for (const skill of classData.skills) {
-    const { modifier: elementModifier, selectedElement } = resolveElementModifier(
-      skill,
-      options.elementModifiers,
-    );
-
+    const { modifier: elementModifier, selectedElement } = resolveElementModifier(skill, options.elementModifiers);
     const dps = calculateSkillDps(build, classData, skill, gameData, elementModifier);
     let effectiveDps = options.pdr != null ? scaleDpsResult(dps, 1 - options.pdr) : dps;
 
@@ -210,7 +180,6 @@ export function evaluateClassSkills(
       selectedElement && skill.nameTemplate
         ? skill.nameTemplate.replace('{element}', selectedElement)
         : skill.name;
-
     const effectiveMaxTargets = skill.maxTargets ?? 1;
     const result: EvaluatedSkillResult = {
       skillName,
@@ -221,25 +190,21 @@ export function evaluateClassSkills(
       ...(kbInfo ? { kb: kbInfo } : {}),
     };
 
-    // Store all skills (including hidden) for mixed rotation lookups
+    // Keep hidden skills indexed so mixed rotations can reference them.
     skillResultsByName.set(skill.name, result);
     if (!skill.hidden) skillResults.push({ skill, result });
   }
 
-  // Resolve element variant groups: highest-DPS variant survives as headline
   const pickScore = (r: EvaluatedSkillResult) =>
     options.useUncappedForSelection ? r.dps.uncappedDps : r.dps.dps;
   const variantSplit = groupByKey(skillResults, (e) => e.skill.elementVariantGroup);
   const afterVariants = [...variantSplit.ungrouped];
   for (const [group, entries] of variantSplit.groups) {
-    const winner = entries.reduce((best, entry) =>
-      pickScore(entry.result) > pickScore(best.result) ? entry : best,
-    );
+    const winner = entries.reduce((best, entry) => (pickScore(entry.result) > pickScore(best.result) ? entry : best));
     const { headline: _, ...rest } = winner.result;
     afterVariants.push({ skill: winner.skill, result: { ...rest, comparisonKey: group } });
   }
 
-  // Aggregate combo groups
   const comboSplit = groupByKey(afterVariants, (e) => e.skill.comboGroup);
   const results: EvaluatedSkillResult[] = comboSplit.ungrouped.map((e) => e.result);
   for (const [groupName, entries] of comboSplit.groups) {
@@ -254,7 +219,6 @@ export function evaluateClassSkills(
     );
   }
 
-  // Process mixed rotations
   if (classData.mixedRotations) {
     results.push(
       ...evaluateMixedRotations(
@@ -276,11 +240,9 @@ function evaluateMixedRotations(
   efficiencyOverrides?: Record<string, number[]>,
 ): EvaluatedSkillResult[] {
   const output: EvaluatedSkillResult[] = [];
-
   for (const rotation of mixedRotations) {
     const override = efficiencyOverrides?.[`${className}.${rotation.name}`];
     const useOverride = override != null && override.length === rotation.components.length;
-
     const components: { result: EvaluatedSkillResult; weight: number }[] = [];
     let valid = true;
     for (let i = 0; i < rotation.components.length; i++) {
@@ -289,25 +251,17 @@ function evaluateMixedRotations(
         valid = false;
         break;
       }
-      components.push({
-        result,
-        weight: useOverride ? override[i] : rotation.components[i].weight,
-      });
+      components.push({ result, weight: useOverride ? override[i] : rotation.components[i].weight });
     }
     if (!valid || components.length === 0) continue;
-
     output.push(
       aggregateWeighted(
         components,
         rotation.name,
-        {
-          description: rotation.description,
-          ...(rotation.headline === false ? { headline: false } : {}),
-        },
+        { description: rotation.description, ...(rotation.headline === false ? { headline: false } : {}) },
         true,
       ),
     );
   }
-
   return output;
 }

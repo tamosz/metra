@@ -1,219 +1,35 @@
 # Damage Formulas
 
-Verified damage formulas used in the simulation engine. Cross-referenced against the
-source spreadsheet and royals.ms forum threads.
+Primary sources: [MapleRoyals Skill Library](https://royals.ms/forum/threads/mapleroyals-skill-library.209540/) (nut, game-file extraction, 2026-03-07), [Damage Range Calculator](https://royals.ms/forum/threads/damage-range-calculator.17086/) (2026-02-01), source spreadsheet. Used in `packages/engine/src/{damage,dps}.ts`, `data/weapons.json`.
 
-## Primary Source: Skill Library
-
-**Source:** [MapleRoyals Skill Library](https://royals.ms/forum/threads/mapleroyals-skill-library.209540/)
-**Accessed:** 2026-03-07
-**Used in:** `data/skills/*.json`
-
-Comprehensive skill database extracted directly from game files by community member nut.
-Primary source for raw skill values (damage%, hit count, MP cost, etc.) across all classes.
-Covers Beginner through 4th job for all branches.
-
-## Standard Physical Formula (Warriors, Archers, Corsair, Buccaneer, Shadower)
-
-**Source:** [Damage Range Calculator](https://royals.ms/forum/threads/damage-range-calculator.17086/)
-**Accessed:** 2026-02-01
-**Used in:** `src/engine/damage.ts`, `data/weapons.json`
-
-```
-MaxDamage = floor((primaryStat * weaponMultiplier + secondaryStat) * totalAttack / 100)
-MinDamage = floor((primaryStat * weaponMultiplier * 0.9 * mastery + secondaryStat) * totalAttack / 100)
-```
-
-Derived from range calculator cells E18/E19. `secondaryStat` can be an array (Shadower
-uses `["STR", "DEX"]` — both values are summed).
-
-## Throwing Star Formula (Night Lord)
-
-**Source:** [Damage Range Calculator](https://royals.ms/forum/threads/damage-range-calculator.17086/)
-**Accessed:** 2026-02-01
-**Used in:** `src/engine/damage.ts`
-
-```
-MaxDamage = floor(5.0 * LUK * totalAttack / 100)
-MinDamage = floor(2.5 * LUK * totalAttack / 100)
-```
-
-From range calculator F18/F19. No weapon multiplier or secondary stat — flat LUK scaling.
-
-## Magic Damage Formula (Archmage, Bishop)
-
-**Source:** Source spreadsheet range calculator B5/B6
-**Accessed:** 2026-02-25
-**Used in:** `src/engine/damage.ts`
-
-```
-TMA = INT + MATK + potion + mageEcho
-mageEcho = floor((INT + MATK + potion) * 0.04)
-MaxDamage = floor(((TMA^2 / 1000 + TMA) / 30 + INT / 200) * spellAmp * weaponAmp)
-```
-
-Key differences from physical:
-- Echo for mages includes INT in the base (physical echo is WATK-only)
-- `spellAmplification` (Elemental Amplification passive): 1.4 for Archmage I/L and F/P, 1.0 for Bishop
-- `weaponAmplification` (Elemental Staff): 1.25 for Archmage I/L and F/P, 1.0 for Bishop
-- Magic skills use raw multipliers (not divided by 100)
-- Min damage uses mastery 0.6 (hardcoded in spreadsheet): `MinDmg = floor(((TMA²/1000 + TMA*0.6*0.9)/30 + INT/200) * spellAmp * weaponAmp)`
+## Base Damage Range
+- **Standard physical** (E18/E19; `secondaryStat` may be an array, e.g., Shadower `["STR", "DEX"]`):
+  - `Max = floor((primary * weapMult + secondary) * totalAttack / 100)`
+  - `Min = floor((primary * weapMult * 0.9 * mastery + secondary) * totalAttack / 100)`
+- **Throwing Star** (Night Lord, F18/F19; flat LUK scaling):
+  - `Max = floor(5.0 * LUK * totalAttack / 100)` / `Min = floor(2.5 * LUK * totalAttack / 100)`
+- **Magic** (Archmage/Bishop, B5/B6; `TMA = min(1999, INT + MATK + potion + mageEcho)`, `mageEcho = floor((INT + MATK + potion) * 0.04)`, raw skill multipliers, mastery `0.6`):
+  - `Max = floor(((TMA^2 / 1000 + TMA) / 30 + INT / 200) * spellAmp * weaponAmp)`
+  - `Min = floor(((TMA^2 / 1000 + TMA * 0.6 * 0.9) / 30 + INT / 200) * spellAmp * weaponAmp)`
+  - Archmage I/L & F/P: `spellAmp = 1.4`, `weaponAmp = 1.25`; Bishop: `1.0`, `1.0`.
 
 ## Weapon Multipliers
-
-**Source:** [Damage Range Calculator](https://royals.ms/forum/threads/damage-range-calculator.17086/)
-**Source:** [Royals hasn't changed axes](https://royals.ms/forum/threads/did-mapleroyals-balance-the-damage-between-axe-blunt-weapon-and-sword%EF%BC%9F.125863/)
-**Accessed:** 2026-02-01
-**Used in:** `data/weapons.json`
+Confirmed GMS v62 values ([Axe/BW thread](https://royals.ms/forum/threads/did-mapleroyals-balance-the-damage-between-axe-blunt-weapon-and-sword%EF%BC%9F.125863/)):
 
 | Weapon | Slash | Stab | Notes |
 |--------|-------|------|-------|
-| 1H Sword | 4.0 | 4.0 | |
-| 2H Sword | 4.6 | 4.6 | Hero, Paladin |
-| 1H Axe | 4.4 | 3.2 | |
-| 2H Axe | 4.8 | 3.4 | Hero (Axe) |
-| 1H BW | 4.4 | 3.2 | |
-| 2H BW | 4.8 | 3.4 | Paladin BW variant |
-| Spear | 3.0 | 5.0 | Dark Knight uses stab (Crusher) |
-| Polearm | 5.0 | 3.0 | |
-| Bow | 3.4 | 3.4 | Bowmaster |
-| Crossbow | 3.6 | 3.6 | Marksman |
-| Gun | 3.6 | 3.6 | Corsair |
+| 1H / 2H Sword | 4.0 / 4.6 | 4.0 / 4.6 | Hero, Paladin |
+| 1H / 2H Axe | 4.4 / 4.8 | 3.2 / 3.4 | Hero (Axe) |
+| 1H / 2H BW | 4.4 / 4.8 | 3.2 / 3.4 | Paladin BW |
+| Spear / Polearm | 3.0 / 5.0 | 5.0 / 3.0 | DK Crusher stabs (5.0) |
+| Bow / Crossbow / Gun / Dagger | 3.4 / 3.6 / 3.6 / 3.6 | same | BM, MM, Corsair, Shadower |
 | Knuckle | 4.8 | 4.8 | Buccaneer |
-| Dagger | 3.6 | 3.6 | Shadower |
 
-Axe/BW multipliers (1H 4.4, 2H 4.8) are standard GMS v62 — Royals has not modified
-them. Confirmed by StrategyWiki, Ayumilove, and community member Zerato.
+- **BW Blast** (`attackRatio: { slash: 0.6, stab: 0.4 }`, eff. `4.24`): [Paladin Blast Damage](https://royals.ms/forum/threads/paladin-blast-damage.205523/) (2026-02-01).
+- **Brandish** (`attackRatio: { slash: 0.5, stab: 0.5 }`, axe eff. `4.1`): [Hero's Damage Stability](https://royals.ms/forum/threads/heros-damage-stability.200652/), [Warrior 2H Weapon Balancing](https://royals.ms/forum/threads/warrior-2h-weapon-balancing.163124/), [MapleMaths](https://royals.ms/forum/threads/maplemaths-calculating-x-stats-y-w-atk.210953/) (2026-03-02).
 
-### BW Swing/Stab Ratio
-
-**Source:** [Paladin Blast Damage](https://royals.ms/forum/threads/paladin-blast-damage.205523/)
-**Accessed:** 2026-02-01
-**Used in:** `data/skills/paladin.json`
-
-BW Blast uses a 3:2 swing/stab ratio → effective multiplier = 0.6 * 4.8 + 0.4 * 3.4 = 4.24.
-Modeled via `attackRatio` on SkillEntry.
-
-### Brandish Slash/Stab Ratio
-
-**Source:** [Hero's Damage Stability](https://royals.ms/forum/threads/heros-damage-stability.200652/), [Warrior 2H Weapon Balancing](https://royals.ms/forum/threads/warrior-2h-weapon-balancing.163124/), [MapleMaths](https://royals.ms/forum/threads/maplemaths-calculating-x-stats-y-w-atk.210953/)
-**Accessed:** 2026-03-02
-**Used in:** `data/skills/hero-axe.json`
-
-Brandish does 1 slash + 1 stab per attack. For swords (slash=stab=4.6) this has no effect. For axes, the effective multiplier is 0.5 * 4.8 + 0.5 * 3.4 = 4.1, making axes ~10.9% weaker than swords at equal WATK. In practice the gap is ~2-3% because endgame axes have slightly higher base WATK.
-Modeled via `attackRatio: { slash: 0.5, stab: 0.5 }` on SkillEntry.
-
-## Crit Damage Formulas
-
-**Source:** Source spreadsheet dmg sheet G columns
-**Accessed:** 2026-02-01
-**Used in:** `src/engine/dps.ts`
-
-All physical classes use the same SE crit formula:
-
-**`addBeforeMultiply`** (all physical classes):
-```
-critDmg% = (basePower + totalCritBonus) * multiplier
-```
-
-`totalCritBonus` = built-in crit bonus + SE bonus (+140 if active).
-Crit rate = built-in rate + SE rate (0.15), capped at 1.0.
-
-Built-in crit rates:
-- Night Lord Triple Throw: 50% rate, +100 damage bonus
-- Bowmaster/Marksman (Critical Shot): 40% rate, +100 damage bonus
-- All others: 0% (SE-only)
-
-### Assassinate crit behavior (not modeled)
-
-**Source:** [Assassinate and criticals](https://royals.ms/forum/threads/assassinate-and-criticals.143423/)
-**Source:** [How to maximize Shadower's single target DPS](https://royals.ms/forum/threads/how-to-maximize-shadowers-single-target-dps.236808/)
-**Source:** [Assassinate and Sharp Eye](https://royals.ms/forum/threads/assassinate-and-sharp-eye.180132/)
-**Accessed:** 2026-03-03
-
-There is community evidence that Assassinate has a v62 bug where its crit damage value
-(250%) was never updated when basePower was buffed to 950%, causing SE crits to deal less
-damage than non-crits. Community testing reported "SE was 95.6% speed of no SE."
-
-**We do not model this.** The mechanic is poorly documented, based on speculation about
-internal v62 skill data, and may be fixed in future updates. The simulator treats
-Assassinate as a normal skill with standard SE crit behavior. If the bug exists, Shadower
-DPS with SE active will be slightly overestimated.
-
-### Resolved: Paladin crit formula was incorrect in spreadsheet
-
-**Identified:** 2026-03-03
-**Resolved:** 2026-03-04
-
-The spreadsheet used `addAfterMultiply` for Paladin (G28: `=D28*1.4+140`), which failed
-to multiply the crit bonus by the charge multiplier. The correct formula is
-`(580 + 140) * 1.4 = 1008`, not `580 * 1.4 + 140 = 952`. This was a spreadsheet bug —
-the charge multiplier (bullseye) should scale the full `(skill% + crit%)` expression.
-All physical classes now use `addBeforeMultiply`.
-
-## Damage Cap
-
-**Source:** Source spreadsheet, standard v62 mechanic
-**Used in:** `src/engine/damage.ts`, `src/engine/dps.ts`
-
-Damage cap is 199,999 per line. When max damage exceeds the cap, the adjusted average
-range accounts for the truncated distribution (see `calculateAdjustedRange` in damage.ts).
-
-The DPS pipeline computes range caps for both normal and crit hits:
-```
-rangeCap      = 199999 / (skillDamagePercent / 100)
-rangeCapCrit  = 199999 / (critDamagePercent / 100)
-```
-
-If either cap falls below the max damage range, `calculateAdjustedRange` models the
-uniform distribution with a hard ceiling — hits that would exceed the cap are pinned to it.
-
-### Known limitation: element modifiers bypass damage cap
-
-**Identified:** 2026-03-03
-**Affects:** `src/proposals/simulate.ts` (applyElementModifier), web element toggles
-
-Element modifiers (e.g., 1.5× Holy weakness) are applied as a post-calculation multiplier
-on the final DPS value. This skips the damage cap interaction — the engine doesn't
-recalculate adjusted ranges with the elemental damage% factored in.
-
-In reality, elemental advantage increases the effective skill damage%, which lowers the
-range cap and causes more hits to be capped. The current approach overestimates DPS
-when elemental advantage pushes per-hit damage past the 199,999 cap.
-
-**Example — Paladin Blast (Holy, Sword) at High tier vs Holy-weak boss:**
-
-Without element modifier (base calculation, cap-aware):
-```
-skillDmg% = 812, max hit = 18,831 × 8.12 = 152,908  → under cap, no capping
-DPS = 192,932
-```
-
-With 1.5× element modifier (naive post-calc, current behavior):
-```
-DPS = 192,932 × 1.5 = 289,398
-```
-
-With 1.5× element modifier (proper cap-aware calculation):
-```
-skillDmg% = 1218, max hit = 18,831 × 12.18 = 229,362  → OVER cap
-rangeCap = 199,999 / 12.18 = 16,420
-adjustedRange (normal) = 14,247  (vs uncapped 14,592)
-adjustedRange (crit)   = 13,218  (vs uncapped 14,592)
-DPS ≈ 279,093
-```
-
-**Overestimate: ~3.6%** (289,398 vs 279,093)
-
-This only matters when:
-1. The class has high base damage (High tier, high multiplier)
-2. An element modifier pushes effective skill% high enough to hit the cap
-3. The skill is single-hit (multi-hit skills spread damage across lines)
-
-Most affected: Paladin Blast with Holy advantage at High tier. Less affected at Mid/Low
-tiers (lower stats → lower base range → cap not reached). Multi-hit skills like Brandish,
-Triple Throw, and Strafe are unlikely to hit the cap per line.
-
-To fix this properly, the element modifier would need to be folded into the skill damage%
-before the adjusted range calculation in `calculateAverageDamage`, rather than applied
-as a post-multiplier in simulate.ts.
+## Crit & Damage Cap
+- Physical classes use `addBeforeMultiply`: `critDmg% = (basePower + builtInBonus + seBonus) * multiplier`; `seBonus = 140`, `seRate = 0.15` (total rate capped at 1.0). Built-in crit: NL TT 50% (+100), BM/MM Critical Shot 40% (+100).
+- Resolved (2026-03-04): spreadsheet used `addAfterMultiply` for Paladin (`D28*1.4+140`); corrected to `(580+140)*1.4 = 1008`.
+- **Assassinate crit (not modeled):** community reports a v62 bug where SE crits use stale 250% instead of 950% ("SE was 95.6% speed of no SE"): [143423](https://royals.ms/forum/threads/assassinate-and-criticals.143423/), [236808](https://royals.ms/forum/threads/how-to-maximize-shadowers-single-target-dps.236808/), [180132](https://royals.ms/forum/threads/assassinate-and-sharp-eye.180132/) (2026-03-03).
+- **Per-line cap:** 199,999. `rangeCap = 199999 / (skillDmgMult * elementMod)`, `rangeCapCrit = 199999 / (critDmgMult * elementMod)`. `calculateAdjustedRange` integrates the truncated uniform distribution `[min, max]`. Element modifiers are applied before cap evaluation in `dps.ts`.

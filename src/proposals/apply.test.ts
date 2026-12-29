@@ -42,13 +42,11 @@ describe('applyProposal', () => {
 
     const modified = applyProposal(classDataMap, proposal);
 
-    // Hero Brandish should be changed
     const heroSkill = modified
       .get('hero')!
       .skills.find((s) => s.name === 'Brandish (Sword)')!;
     expect(heroSkill.basePower).toBe(312);
 
-    // Original should be untouched
     const originalSkill = classDataMap
       .get('hero')!
       .skills.find((s) => s.name === 'Brandish (Sword)')!;
@@ -66,7 +64,6 @@ describe('applyProposal', () => {
 
     const modified = applyProposal(classDataMap, proposal);
 
-    // Dark Knight should be unchanged
     const crusher = modified
       .get('dark-knight')!
       .skills.find((s) => s.name === 'Spear Crusher (Zerked)')!;

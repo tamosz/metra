@@ -26,14 +26,11 @@ const TOTALS = {
   watk: Object.values(gearSlots).reduce((s, v) => s + v.watk, 0),
 };
 
-// Accessory slots arranged around the mannequin — positioned to feel like an equipment screen
 const ACCESSORY_SLOTS = [
-  // Left column — face/head accessories
   { key: 'earring', top: 18, left: 6 },
   { key: 'eye', top: 56, left: 6 },
   { key: 'face', top: 94, left: 6 },
   { key: 'pendant', top: 132, left: 6 },
-  // Right column — body accessories
   { key: 'cape', top: 18, right: 6 },
   { key: 'shoulder', top: 56, right: 6 },
   { key: 'belt', top: 94, right: 6 },
@@ -131,10 +128,8 @@ export function GearMannequin() {
       </p>
 
       <div className="rounded-lg border border-border bg-bg-raised p-6">
-        {/* Centered mannequin with accessories */}
         <div className="flex justify-center">
           <div className="relative" style={{ width: 280, height: 230 }}>
-            {/* Accessory icons */}
             {ACCESSORY_SLOTS.map((slot) => (
               <div
                 key={slot.key}
@@ -153,32 +148,25 @@ export function GearMannequin() {
               </div>
             ))}
 
-            {/* SVG mannequin — chibi MapleStory style */}
             <svg
               viewBox="0 0 160 220"
               style={{ position: 'absolute', left: 60, top: 0, width: 160, height: 220 }}
             >
-              {/* Head / Helmet — big round chibi head */}
               <ellipse
                 cx="80" cy="45" rx="36" ry="38"
                 style={ss('helmet')}
                 strokeLinejoin="round"
                 {...handlers('helmet')}
               />
-              {/* Cute face */}
               <circle cx="67" cy="47" r="2.5" fill="#555" style={{ pointerEvents: 'none', opacity: hoveredSlot && hoveredSlot !== 'helmet' ? 0.35 : 1, transition: 'opacity 0.15s' }} />
               <circle cx="93" cy="47" r="2.5" fill="#555" style={{ pointerEvents: 'none', opacity: hoveredSlot && hoveredSlot !== 'helmet' ? 0.35 : 1, transition: 'opacity 0.15s' }} />
               <path d="M73,56 Q80,62 87,56" fill="none" stroke="#555" strokeWidth="1.5" strokeLinecap="round" style={{ pointerEvents: 'none', opacity: hoveredSlot && hoveredSlot !== 'helmet' ? 0.35 : 1, transition: 'opacity 0.15s' }} />
-
-              {/* Body / Overall — rounded stubby torso */}
               <path
                 d="M55,83 C50,87 47,98 47,112 C47,128 49,140 53,148 L107,148 C111,140 113,128 113,112 C113,98 110,87 105,83 Z"
                 style={ss('overall')}
                 strokeLinejoin="round"
                 {...handlers('overall')}
               />
-
-              {/* Left arm / Glove */}
               <path
                 d="M47,95 C40,102 33,116 31,128 C30,135 33,139 38,139 C43,139 47,133 47,126"
                 style={ss('glove')}
@@ -186,8 +174,6 @@ export function GearMannequin() {
                 strokeLinecap="round"
                 {...handlers('glove')}
               />
-
-              {/* Right arm / Glove */}
               <path
                 d="M113,95 C120,102 127,116 129,128 C130,135 127,139 122,139 C117,139 113,133 113,126"
                 style={ss('glove')}
@@ -195,8 +181,6 @@ export function GearMannequin() {
                 strokeLinecap="round"
                 {...handlers('glove')}
               />
-
-              {/* Left leg / Shoe */}
               <path
                 d="M63,148 L61,174 C61,174 59,184 54,186 C49,188 46,186 46,183 C46,180 51,178 54,178 L61,174"
                 style={ss('shoe')}
@@ -204,8 +188,6 @@ export function GearMannequin() {
                 strokeLinecap="round"
                 {...handlers('shoe')}
               />
-
-              {/* Right leg / Shoe */}
               <path
                 d="M97,148 L99,174 C99,174 101,184 106,186 C111,188 114,186 114,183 C114,180 109,178 106,178 L99,174"
                 style={ss('shoe')}
@@ -215,7 +197,6 @@ export function GearMannequin() {
               />
             </svg>
 
-            {/* Rings along the bottom */}
             <div
               className="absolute flex gap-1.5 justify-center"
               style={{ bottom: 0, left: '50%', transform: 'translateX(-50%)' }}
@@ -240,7 +221,6 @@ export function GearMannequin() {
           </div>
         </div>
 
-        {/* Stat panel — below mannequin, full width */}
         <div className="border-t border-border mt-4 pt-1">
           <StatPanel hoveredSlot={hoveredSlot} />
         </div>

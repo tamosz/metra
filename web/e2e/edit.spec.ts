@@ -25,7 +25,6 @@ test.describe('Edit mode', () => {
 
     const detailPanel = page.locator('[data-testid="skill-detail-panel"]');
     await expect(detailPanel).toBeVisible();
-    // Use .first() — combo skills may expose multiple basePower inputs
     await expect(detailPanel.locator('input[aria-label="basePower"]').first()).toBeVisible();
   });
 
@@ -39,10 +38,8 @@ test.describe('Edit mode', () => {
     await basePowerInput.fill('999');
     await basePowerInput.blur();
 
-    // The edit toggle button shows the change count
     await expect(page.getByTitle(/[Ee]dit mode active/)).toContainText('1 change');
 
-    // A delta badge appears in the table
     const deltaBadge = page.locator('[data-testid="ranking-table"] span').filter({ hasText: /[+-][\d.]+%/ });
     await expect(deltaBadge.first()).toBeVisible();
     await expect(deltaBadge.first()).toHaveClass(/bg-emerald-500|bg-red-500/);
@@ -75,7 +72,6 @@ test.describe('Edit mode', () => {
 
     await expect(page.getByTitle(/[Ee]dit mode active/)).toContainText('2 changes');
 
-    // Both Hero and Marksman should have delta badges
     const heroRow = page.locator('[data-testid="ranking-table"] tbody tr').filter({ hasText: 'Hero' }).first();
     await expect(heroRow.locator('span').filter({ hasText: /^\+[\d.]+%$/ })).toBeVisible();
 
@@ -84,31 +80,25 @@ test.describe('Edit mode', () => {
   });
 
   test('big buff reorders rankings and bar chart', async ({ page }) => {
-    // Load a proposal that makes Marksman Snipe hit twice — should jump significantly
     const hash = encodeProposalHash(SNIPE_DOUBLE_HIT);
     await page.goto(`/${hash}`);
     await page.waitForSelector('[data-testid="ranking-table"]');
 
-    // Marksman should appear in the table
     const rows = page.locator('[data-testid="ranking-table"] tbody tr');
     await expect(rows.filter({ hasText: 'Marksman' }).first()).toBeVisible();
 
-    // Bar chart should exist and have bars
     const chart = page.locator('[data-testid="dps-chart"]');
     await expect(chart).toBeVisible();
   });
 
   test('rank diff arrows reflect visible positions only', async ({ page }) => {
-    // Load a big buff that should cause rank movement
     const hash = encodeProposalHash(SNIPE_DOUBLE_HIT);
     await page.goto(`/${hash}`);
     await page.waitForSelector('[data-testid="ranking-table"]');
 
-    // Any rank arrows should have values within the visible entry count
     const rows = page.locator('[data-testid="ranking-table"] tbody tr');
     const rowCount = await rows.count();
 
-    // Find all rank diff indicators (↑N or ↓N)
     const arrows = page.locator('[data-testid="ranking-table"] span').filter({ hasText: /[↑↓]\d+/ });
     const arrowCount = await arrows.count();
     for (let i = 0; i < arrowCount; i++) {
@@ -116,7 +106,6 @@ test.describe('Edit mode', () => {
       const match = text?.match(/[↑↓](\d+)/);
       if (match) {
         const rankChange = parseInt(match[1], 10);
-        // Rank change should never exceed the number of visible entries
         expect(rankChange).toBeLessThan(rowCount);
       }
     }

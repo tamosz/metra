@@ -30,7 +30,6 @@ export function decodeFilterState(encoded: string): FilterState | null {
 
     const result: FilterState = {};
 
-    // Silently ignore old `tier` and `cgs` fields from legacy URLs
     if (typeof parsed.buffs === 'object' && parsed.buffs !== null && !Array.isArray(parsed.buffs)) {
       if (Object.values(parsed.buffs).every((v) => typeof v === 'boolean' || typeof v === 'number'))
         result.buffs = parsed.buffs;

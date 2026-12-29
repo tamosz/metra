@@ -31,11 +31,7 @@ let nightLordHigh: CharacterBuild;
 let nightLordLow: CharacterBuild;
 
 beforeAll(() => {
-  gameData = {
-    weaponData: loadWeapons(),
-    attackSpeedData: loadAttackSpeed(),
-    mwData: loadMW(),
-  };
+  gameData = { weaponData: loadWeapons(), attackSpeedData: loadAttackSpeed(), mwData: loadMW() };
   heroData = loadClassSkills('Hero');
   heroHigh = TEST_BUILDS['hero-high'];
   heroLow = TEST_BUILDS['hero-low'];
@@ -54,17 +50,9 @@ beforeAll(() => {
 
 describe('Hero Brandish (Sword) DPS', () => {
   it('matches hero charts High tier DPS (~255,950)', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroHigh,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
 
-    // Verify intermediate values
     expect(result.attackTime).toBe(0.63);
     expect(result.skillDamagePercent).toBe(494);
     expect(result.critDamagePercent).toBe(760);
@@ -72,22 +60,13 @@ describe('Hero Brandish (Sword) DPS', () => {
     expect(result.damageRange.min).toBe(10163);
     expect(result.damageRange.average).toBe(14324.5);
 
-    // After CGS WATK update
     expect(result.dps).toBeCloseTo(242789, -1);
   });
 
   it('matches hero charts Low tier DPS (~135,060)', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroLow,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroLow, heroData, brandish, gameData);
 
-    // After CGS WATK update
     expect(result.attackTime).toBe(0.63);
     expect(result.damageRange.max).toBe(9424);
     expect(result.damageRange.min).toBe(5196);
@@ -97,41 +76,22 @@ describe('Hero Brandish (Sword) DPS', () => {
   });
 
   it('produces exact High tier DPS value', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroHigh,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
 
-    // After CGS WATK update
     expect(Math.abs(result.dps - 242788.90634920634)).toBeLessThan(1);
   });
 
   it('produces exact Low tier DPS value', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroLow,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroLow, heroData, brandish, gameData);
 
-    // After CGS WATK update
     expect(Math.abs(result.dps - 123898.6984126984)).toBeLessThan(1);
   });
 
   it('includes totalCritRate, hitCount, and hasShadowPartner in result', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
     const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
-    // Hero has SE active (sharpEyes: true in high template), SE crit rate is 0.15, no built-in crit
     expect(result.totalCritRate).toBeCloseTo(0.15, 2);
     expect(result.hitCount).toBe(2);
     expect(result.hasShadowPartner).toBe(false);
@@ -141,56 +101,35 @@ describe('Hero Brandish (Sword) DPS', () => {
 describe('Dark Knight Spear Crusher DPS', () => {
   it('matches hero charts High tier DPS (I15: 249,418)', () => {
     const crusher = darkKnightData.skills.find((s) => s.name === 'Spear Crusher (Zerked)')!;
-    const result = calculateSkillDps(
-      darkKnightHigh,
-      darkKnightData,
-      crusher,
-      gameData
-    );
+    const result = calculateSkillDps(darkKnightHigh, darkKnightData, crusher, gameData);
 
-    // Berserk multiplier updated from 2.0 to 2.1 per royals.ms Update #68
     expect(result.attackTime).toBe(0.81);
     expect(result.skillDamagePercent).toBe(357);
     expect(result.critDamagePercent).toBe(651);
     expect(result.damageRange.max).toBe(19670);
     expect(result.damageRange.min).toBe(14270);
     expect(result.damageRange.average).toBe(16970);
-    // After CGS WATK update
     expect(result.dps).toBeGreaterThan(251000);
     expect(result.dps).toBeLessThan(253000);
   });
 
   it('computes Low tier DPS from gear template', () => {
     const crusher = darkKnightData.skills.find((s) => s.name === 'Spear Crusher (Zerked)')!;
-    const result = calculateSkillDps(
-      darkKnightLow,
-      darkKnightData,
-      crusher,
-      gameData
-    );
+    const result = calculateSkillDps(darkKnightLow, darkKnightData, crusher, gameData);
 
-    // Computed from gear template (Spear, mastery 0.8)
     expect(result.attackTime).toBe(0.81);
     expect(result.damageRange.max).toBe(10091);
     expect(result.damageRange.min).toBe(7330);
     expect(result.damageRange.average).toBe(8710.5);
-    // After CGS WATK update
     expect(result.dps).toBeGreaterThan(128000);
     expect(result.dps).toBeLessThan(131000);
   });
 
   it('uses addBeforeMultiply SE formula (default)', () => {
     const crusher = darkKnightData.skills.find((s) => s.name === 'Spear Crusher (Zerked)')!;
-    const result = calculateSkillDps(
-      darkKnightHigh,
-      darkKnightData,
-      crusher,
-      gameData
-    );
+    const result = calculateSkillDps(darkKnightHigh, darkKnightData, crusher, gameData);
 
-    // SE damage% = (170 + 140) * 2.1 = 651
     expect(result.critDamagePercent).toBe(651);
-    // Normal damage% = 170 * 2.1 = 357
     expect(result.skillDamagePercent).toBe(357);
   });
 
@@ -202,35 +141,17 @@ describe('Dark Knight Spear Crusher DPS', () => {
 
 describe('Paladin Blast DPS', () => {
   it('uses addBeforeMultiply SE formula', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
-    const result = calculateSkillDps(
-      paladinHigh,
-      paladinData,
-      blast,
-      gameData
-    );
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
+    const result = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
 
-    // Paladin SE: (basePower + bonus) * multiplier = (580 + 140) * 1.4 = 1008
     expect(result.critDamagePercent).toBeCloseTo(1008, 5);
-    // Normal: 580 * 1.4 = 812
     expect(result.skillDamagePercent).toBe(812);
   });
 
   it('computes High tier DPS from gear template', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
-    const result = calculateSkillDps(
-      paladinHigh,
-      paladinData,
-      blast,
-      gameData
-    );
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
+    const result = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
 
-    // Paladin uses Hero-identical gear (gear templates sheet row 3: "Hero & Paladin")
-    // Same damage range as Hero High after CGS WATK update
     expect(result.damageRange.max).toBe(18486);
     expect(result.damageRange.min).toBe(10163);
     expect(result.dps).toBeGreaterThan(191000);
@@ -238,17 +159,9 @@ describe('Paladin Blast DPS', () => {
   });
 
   it('computes Low tier DPS from gear template', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
-    const result = calculateSkillDps(
-      paladinLow,
-      paladinData,
-      blast,
-      gameData
-    );
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
+    const result = calculateSkillDps(paladinLow, paladinData, blast, gameData);
 
-    // Same damage range as Hero Low after CGS WATK update
     expect(result.damageRange.max).toBe(9424);
     expect(result.damageRange.min).toBe(5196);
     expect(result.dps).toBeGreaterThan(97000);
@@ -256,65 +169,34 @@ describe('Paladin Blast DPS', () => {
   });
 
   it('Blast (F/I/L Charge) uses Strafe/Snipe speed category', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (F/I/L Charge, Sword)'
-    )!;
-    const result = calculateSkillDps(
-      paladinHigh,
-      paladinData,
-      blast,
-      gameData
-    );
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (F/I/L Charge, Sword)')!;
+    const result = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
 
-    // F/I/L charge uses Blast speed (0.63s at speed 2)
     expect(result.attackTime).toBe(0.63);
     expect(result.skillDamagePercent).toBe(754);
-    // SE: (580 + 140) * 1.3 = 936
     expect(result.critDamagePercent).toBe(936);
   });
 });
 
 describe('Paladin (BW) Blast DPS', () => {
   it('uses 2H BW weapon multiplier for Blast (Holy, BW)', () => {
-    const blast = paladinBwData.skills.find(
-      (s) => s.name === 'Blast (Holy, BW)'
-    )!;
-    const result = calculateSkillDps(
-      paladinBwHigh,
-      paladinBwData,
-      blast,
-      gameData
-    );
+    const blast = paladinBwData.skills.find((s) => s.name === 'Blast (Holy, BW)')!;
+    const result = calculateSkillDps(paladinBwHigh, paladinBwData, blast, gameData);
 
-    // Speed 7 + SI + Booster → effective speed 3 → 0.69s Blast
     expect(result.attackTime).toBe(0.69);
-    // Same base power and multiplier as Sword variant
     expect(result.skillDamagePercent).toBe(812);
-    // SE: (580 + 140) * 1.4 = 1008
     expect(result.critDamagePercent).toBeCloseTo(1008, 5);
-    // 2H BW weighted: 4.8*0.6 + 3.4*0.4 = 4.24 (3:2 swing/stab ratio)
-    // Higher WATK (209 total) but slower speed than Sword
     expect(result.damageRange.max).toBeGreaterThan(0);
     expect(result.damageRange.min).toBeGreaterThan(0);
   });
 
   it('Blast (F/I/L Charge, BW) uses Blast speed category', () => {
-    const blast = paladinBwData.skills.find(
-      (s) => s.name === 'Blast (F/I/L Charge, BW)'
-    )!;
-    const result = calculateSkillDps(
-      paladinBwHigh,
-      paladinBwData,
-      blast,
-      gameData
-    );
+    const blast = paladinBwData.skills.find((s) => s.name === 'Blast (F/I/L Charge, BW)')!;
+    const result = calculateSkillDps(paladinBwHigh, paladinBwData, blast, gameData);
 
-    // BW charge variant uses Blast speed (same as Holy BW variant)
     expect(result.attackTime).toBe(0.69);
     expect(result.skillDamagePercent).toBe(754);
-    // SE: (580 + 140) * 1.3 = 936
     expect(result.critDamagePercent).toBe(936);
-    // Same damage range as Holy BW (same weapon type, same gear, same attackRatio)
     expect(result.damageRange.max).toBe(
       paladinBwData.skills.find((s) => s.name === 'Blast (Holy, BW)')
         ? calculateSkillDps(paladinBwHigh, paladinBwData,
@@ -325,48 +207,24 @@ describe('Paladin (BW) Blast DPS', () => {
   });
 
   it('BW variant has lower DPS than Sword variant (weighted multiplier + slower speed)', () => {
-    const swordBlast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
-    const bwBlast = paladinBwData.skills.find(
-      (s) => s.name === 'Blast (Holy, BW)'
-    )!;
-    const swordResult = calculateSkillDps(
-      paladinHigh,
-      paladinData,
-      swordBlast,
-      gameData
-    );
-    const bwResult = calculateSkillDps(
-      paladinBwHigh,
-      paladinBwData,
-      bwBlast,
-      gameData
-    );
+    const swordBlast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
+    const bwBlast = paladinBwData.skills.find((s) => s.name === 'Blast (Holy, BW)')!;
+    const swordResult = calculateSkillDps(paladinHigh, paladinData, swordBlast, gameData);
+    const bwResult = calculateSkillDps(paladinBwHigh, paladinBwData, bwBlast, gameData);
 
-    // 2H BW effective = 4.24 < 2H Sword 4.6, and speed 7 > speed 6 → Sword wins
     expect(swordResult.damageRange.max).toBeGreaterThan(bwResult.damageRange.max);
     expect(swordResult.dps).toBeGreaterThan(bwResult.dps);
   });
 
   it('1H BW build uses 1H BW multiplier (4.4 slash, 3.2 stab)', () => {
-    const blast = paladinBwData.skills.find(
-      (s) => s.name === 'Blast (Holy, BW)'
-    )!;
+    const blast = paladinBwData.skills.find((s) => s.name === 'Blast (Holy, BW)')!;
     const build1h: CharacterBuild = {
       ...paladinBwHigh,
       weaponType: '1H BW',
     };
-    const result1h = calculateSkillDps(
-      build1h, paladinBwData, blast, gameData
-    );
-    const result2h = calculateSkillDps(
-      paladinBwHigh, paladinBwData, blast, gameData
-    );
+    const result1h = calculateSkillDps(build1h, paladinBwData, blast, gameData);
+    const result2h = calculateSkillDps(paladinBwHigh, paladinBwData, blast, gameData);
 
-    // 1H BW effective = 4.4*0.6 + 3.2*0.4 = 3.92
-    // 2H BW effective = 4.8*0.6 + 3.4*0.4 = 4.24
-    // Lower weapon multiplier → lower damage range average and DPS
     expect(result1h.damageRange.average).toBeLessThan(result2h.damageRange.average);
     expect(result1h.dps).toBeLessThan(result2h.dps);
   });
@@ -375,52 +233,24 @@ describe('Paladin (BW) Blast DPS', () => {
 describe('Night Lord Gear Template DPS', () => {
   it('High tier damage range matches computed values', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordHigh,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordHigh, nightLordData, tt, gameData);
 
-    // totalAttack = 149 + 100 + 30 + echo(floor(279*0.04)=11) = 290
-    // LUK = floor(999*1.1) + 100 = 1098 + 100 = 1198
-    // max = floor(5.0 * 1198 * 290 / 100) = 17371
-    // min = floor(2.5 * 1198 * 290 / 100) = 8685
     expect(result.damageRange.max).toBe(17371);
     expect(result.damageRange.min).toBe(8685);
   });
 
   it('Low tier damage range matches computed values', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordLow,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordLow, nightLordData, tt, gameData);
 
-    // totalAttack = 111 + 60 + 27 + echo(floor(198*0.04)=7) = 205
-    // LUK = floor(700*1.1) + 53 = 770 + 53 = 823
-    // max = floor(5.0 * 823 * 205 / 100) = 8435
-    // min = floor(2.5 * 823 * 205 / 100) = 4217
     expect(result.damageRange.max).toBe(8435);
     expect(result.damageRange.min).toBe(4217);
   });
 
   it('High tier DPS is greater than Low tier', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const highResult = calculateSkillDps(
-      nightLordHigh,
-      nightLordData,
-      tt,
-      gameData
-    );
-    const lowResult = calculateSkillDps(
-      nightLordLow,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const highResult = calculateSkillDps(nightLordHigh, nightLordData, tt, gameData);
+    const lowResult = calculateSkillDps(nightLordLow, nightLordData, tt, gameData);
 
     expect(highResult.dps).toBeGreaterThan(lowResult.dps);
     expect(highResult.dps).toBeGreaterThan(0);
@@ -429,12 +259,7 @@ describe('Night Lord Gear Template DPS', () => {
 
   it('uses attack time 0.60s', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordHigh,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordHigh, nightLordData, tt, gameData);
 
     expect(result.attackTime).toBe(0.60);
   });
@@ -477,118 +302,60 @@ describe('Night Lord Triple Throw DPS', () => {
 
   it('uses throwing star range formula (not standard)', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordBuild, nightLordData, tt, gameData);
 
-    // Throwing star: max = floor(5.0 * LUK * totalAttack / 100)
-    // MW20 multiplier = 1.1, baseLUK = 605 → floor(605 * 1.1) = 665
-    // primary = 665 + 195 = 860
-    // totalAttack = 250 + 0 + 27 = 277 (no echo)
-    // max = floor(5.0 * 860 * 277 / 100) = floor(119110) = 11911
-    // min = floor(2.5 * 860 * 277 / 100) = floor(59555) = 5955
     expect(result.damageRange.max).toBe(11911);
     expect(result.damageRange.min).toBe(5955);
   });
 
   it('computes crit damage% with built-in + SE bonuses', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordBuild, nightLordData, tt, gameData);
 
-    // Normal: 150 * 1 = 150
     expect(result.skillDamagePercent).toBe(150);
-    // Crit (addBeforeMultiply): (150 + 100 + 140) * 1 = 390
     expect(result.critDamagePercent).toBe(390);
   });
 
   it('computes crit damage% without SE (built-in crit only)', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
     const noSeBuild = { ...nightLordBuild, sharpEyes: false };
-    const result = calculateSkillDps(
-      noSeBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(noSeBuild, nightLordData, tt, gameData);
 
-    // Without SE: crit bonus = 100 only (built-in), no SE bonus
-    // (150 + 100) * 1 = 250
     expect(result.critDamagePercent).toBe(250);
   });
 
   it('uses 0.65 crit rate with SE (0.50 built-in + 0.15 SE)', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordBuild, nightLordData, tt, gameData);
 
-    // Verify via average damage formula:
-    // With 65% crit rate, normal rate = 0.35
-    // avgDmg = ((150/100)*0.35*adjRange + (390/100)*0.65*adjRangeCrit) * 3 * 1.5
-    // We check the DPS is consistent with these rates
     const noSpBuild = { ...nightLordBuild, shadowPartner: false };
-    const resultNoSp = calculateSkillDps(
-      noSpBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
-    // Shadow Partner should multiply by exactly 1.5
+    const resultNoSp = calculateSkillDps(noSpBuild, nightLordData, tt, gameData);
     expect(result.averageDamage / resultNoSp.averageDamage).toBeCloseTo(1.5);
   });
 
   it('Shadow Partner multiplies DPS by 1.5', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const withSp = calculateSkillDps(
-      nightLordBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const withSp = calculateSkillDps(nightLordBuild, nightLordData, tt, gameData);
     const noSpBuild = { ...nightLordBuild, shadowPartner: false };
-    const withoutSp = calculateSkillDps(
-      noSpBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const withoutSp = calculateSkillDps(noSpBuild, nightLordData, tt, gameData);
 
     expect(withSp.dps / withoutSp.dps).toBeCloseTo(1.5);
   });
 
   it('uses Triple Throw attack speed (0.60s at speed 2)', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
-    const result = calculateSkillDps(
-      nightLordBuild,
-      nightLordData,
-      tt,
-      gameData
-    );
+    const result = calculateSkillDps(nightLordBuild, nightLordData, tt, gameData);
 
-    // weaponSpeed=4 - booster(2) - SI(1) = speed 1, clamped to 2
     expect(result.attackTime).toBe(0.60);
   });
 
   it('includes hasShadowPartner and built-in crit rate', () => {
     const tt = nightLordData.skills.find((s) => s.name === 'Triple Throw')!;
     const result = calculateSkillDps(nightLordHigh, nightLordData, tt, gameData);
-    // Night Lord: builtInCritRate 0.50 + SE 0.15 = 0.65
     expect(result.totalCritRate).toBeCloseTo(0.65, 2);
     expect(result.hitCount).toBe(3);
     expect(result.hasShadowPartner).toBe(true);
   });
-
 });
 
 describe('Shadower DPS', () => {
@@ -613,18 +380,8 @@ describe('Shadower DPS', () => {
 
   it('uses standard damage formula with Dagger 3.6x multiplier', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
-    const result = calculateSkillDps(
-      shadHigh, shadData, bstep, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, bstep, gameData);
 
-    // Standard formula: max = floor((LUK * 3.6 + STR + DEX) * totalAttack / 100)
-    // LUK: floor(933 * 1.1) + 135 = 1026 + 135 = 1161
-    // STR: floor(4 * 1.1) + 78 = 4 + 78 = 82
-    // DEX: floor(14 * 1.1) + 135 = 15 + 135 = 150
-    // secondary = 82 + 150 = 232
-    // totalAttack = 238 + 100 + 0 + floor((238+100+0)*0.04) = 338 + 13 = 351
-    // max = floor((1166 * 3.6 + 242) * 351 / 100) = 15540
-    // min = floor((1166 * 3.6 * 0.9 * 0.6 + 242) * 351 / 100) = 8763
     expect(result.damageRange.max).toBe(15540);
     expect(result.damageRange.min).toBe(8763);
   });
@@ -632,81 +389,57 @@ describe('Shadower DPS', () => {
   it('BStep + Assn30 use combo cycle time (2.31s)', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
     const assn = shadData.skills.find((s) => s.name === 'Assassinate')!;
-    const bstepResult = calculateSkillDps(
-      shadHigh, shadData, bstep, gameData
-    );
-    const assnResult = calculateSkillDps(
-      shadHigh, shadData, assn, gameData
-    );
+    const bstepResult = calculateSkillDps(shadHigh, shadData, bstep, gameData);
+    const assnResult = calculateSkillDps(shadHigh, shadData, assn, gameData);
 
-    // Both share the combo cycle time
     expect(bstepResult.attackTime).toBe(2.31);
     expect(assnResult.attackTime).toBe(2.31);
   });
 
   it('Savage Blow uses Strafe/Snipe speed (0.60s at speed 2)', () => {
     const sb = shadData.skills.find((s) => s.name === 'Savage Blow')!;
-    const result = calculateSkillDps(
-      shadHigh, shadData, sb, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, sb, gameData);
 
-    // weaponSpeed 5 - booster 2 - SI 2 = speed 2 (capped)
     expect(result.attackTime).toBe(0.60);
   });
 
   it('has no built-in crit (SE only at 15%)', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
-    const result = calculateSkillDps(
-      shadHigh, shadData, bstep, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, bstep, gameData);
 
-    // Normal: 600 * 1 = 600
     expect(result.skillDamagePercent).toBe(600);
-    // SE (addBeforeMultiply): (600 + 140) * 1 = 740
     expect(result.critDamagePercent).toBe(740);
   });
 
   it('Assassinate uses normal SE crit formula', () => {
     const assn = shadData.skills.find((s) => s.name === 'Assassinate')!;
 
-    const result = calculateSkillDps(
-      shadHigh, shadData, assn, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, assn, gameData);
 
     expect(result.skillDamagePercent).toBe(950);
-    // SE: (950 + 140) * 1 = 1090
     expect(result.critDamagePercent).toBe(1090);
     expect(result.totalCritRate).toBeCloseTo(0.15, 2);
   });
 
   it('Shadower does not have Shadow Partner', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
-    const result = calculateSkillDps(
-      shadHigh, shadData, bstep, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, bstep, gameData);
     expect(result.hasShadowPartner).toBe(false);
   });
 
   it('High tier BStep + Assn30 combo DPS', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
     const assn = shadData.skills.find((s) => s.name === 'Assassinate')!;
-    const bstepDps = calculateSkillDps(
-      shadHigh, shadData, bstep, gameData
-    ).dps;
-    const assnDps = calculateSkillDps(
-      shadHigh, shadData, assn, gameData
-    ).dps;
+    const bstepDps = calculateSkillDps(shadHigh, shadData, bstep, gameData).dps;
+    const assnDps = calculateSkillDps(shadHigh, shadData, assn, gameData).dps;
 
-    // Combo DPS = sum of individual DPS (both share 2.31s cycle)
     const comboDps = bstepDps + assnDps;
     expect(comboDps).toBeCloseTo(218569, -1);
   });
 
   it('High tier Savage Blow DPS', () => {
     const sb = shadData.skills.find((s) => s.name === 'Savage Blow')!;
-    const result = calculateSkillDps(
-      shadHigh, shadData, sb, gameData
-    );
+    const result = calculateSkillDps(shadHigh, shadData, sb, gameData);
 
     expect(result.dps).toBeCloseTo(122730, -1);
   });
@@ -714,12 +447,8 @@ describe('Shadower DPS', () => {
   it('Low tier BStep + Assn30 combo DPS', () => {
     const bstep = shadData.skills.find((s) => s.name === 'Boomerang Step')!;
     const assn = shadData.skills.find((s) => s.name === 'Assassinate')!;
-    const bstepDps = calculateSkillDps(
-      shadLow, shadData, bstep, gameData
-    ).dps;
-    const assnDps = calculateSkillDps(
-      shadLow, shadData, assn, gameData
-    ).dps;
+    const bstepDps = calculateSkillDps(shadLow, shadData, bstep, gameData).dps;
+    const assnDps = calculateSkillDps(shadLow, shadData, assn, gameData).dps;
 
     const comboDps = bstepDps + assnDps;
     expect(comboDps).toBeCloseTo(130181, -1);
@@ -727,21 +456,15 @@ describe('Shadower DPS', () => {
 
   it('Low tier Savage Blow DPS', () => {
     const sb = shadData.skills.find((s) => s.name === 'Savage Blow')!;
-    const result = calculateSkillDps(
-      shadLow, shadData, sb, gameData
-    );
+    const result = calculateSkillDps(shadLow, shadData, sb, gameData);
 
     expect(result.dps).toBeCloseTo(73099, -1);
   });
 
   it('High tier DPS is greater than Low tier for all skills', () => {
     for (const skill of shadData.skills) {
-      const high = calculateSkillDps(
-        shadHigh, shadData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        shadLow, shadData, skill, gameData
-      );
+      const high = calculateSkillDps(shadHigh, shadData, skill, gameData);
+      const low = calculateSkillDps(shadLow, shadData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -769,38 +492,25 @@ describe('Marksman DPS', () => {
 
   it('Strafe (MM) uses Crossbow 3.6x multiplier', () => {
     const strafe = mmData.skills.find((s) => s.name === 'Strafe (MM)')!;
-    const result = calculateSkillDps(
-      mmHigh, mmData, strafe, gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, strafe, gameData);
 
-    // Standard formula with Crossbow 3.6x, mastery 1.0 (Update #71)
-    // DEX: floor(999 * 1.1) + 158 = 1256, STR: floor(4 * 1.1) + 97 = 101
-    // totalAttack = 203 + 100 + 10 + floor((203+100+10)*0.04) = 325
-    // max = floor((1275 * 3.6 + 83) * 325 / 100) = 15187
-    // min = floor((1275 * 3.6 * 0.9 * 1.0 + 83) * 325 / 100) = 13695
     expect(result.damageRange.max).toBe(15187);
     expect(result.damageRange.min).toBe(13695);
   });
 
   it('Strafe (MM) High tier DPS ~232,748', () => {
     const strafe = mmData.skills.find((s) => s.name === 'Strafe (MM)')!;
-    const result = calculateSkillDps(
-      mmHigh, mmData, strafe, gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, strafe, gameData);
 
-    // 4-hit, 0.6s attack time, 55% crit (40% Critical Shot + 15% SE)
     expect(result.attackTime).toBe(0.60);
     expect(result.skillDamagePercent).toBe(125);
-    // SE: (125 + 100 + 140) * 1 = 365
     expect(result.critDamagePercent).toBe(365);
     expect(result.dps).toBeCloseTo(247422, -1);
   });
 
   it('Strafe (MM) Low tier DPS ~113,885', () => {
     const strafe = mmData.skills.find((s) => s.name === 'Strafe (MM)')!;
-    const result = calculateSkillDps(
-      mmLow, mmData, strafe, gameData
-    );
+    const result = calculateSkillDps(mmLow, mmData, strafe, gameData);
 
     expect(result.attackTime).toBe(0.60);
     expect(result.dps).toBeCloseTo(119565, -1);
@@ -810,11 +520,8 @@ describe('Marksman DPS', () => {
     const snipe = mmData.skills.find((s) => s.name === 'Snipe')!;
     expect(snipe.fixedDamage).toBe(195000);
 
-    const result = calculateSkillDps(
-      mmHigh, mmData, snipe, gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, snipe, gameData);
 
-    // Fixed damage: bypasses damage formula entirely
     expect(result.damageRange.max).toBe(195000);
     expect(result.damageRange.min).toBe(195000);
     expect(result.averageDamage).toBe(195000);
@@ -824,9 +531,7 @@ describe('Marksman DPS', () => {
 
   it('Snipe DPS = 39,000 (195000 / 5.0s rotation cycle)', () => {
     const snipe = mmData.skills.find((s) => s.name === 'Snipe')!;
-    const result = calculateSkillDps(
-      mmHigh, mmData, snipe, gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, snipe, gameData);
 
     expect(result.attackTime).toBe(5.00);
     expect(result.dps).toBe(39000);
@@ -836,27 +541,18 @@ describe('Marksman DPS', () => {
     const snipe = mmData.skills.find((s) => s.name === 'Snipe')!;
     const doubleHitSnipe = { ...snipe, hitCount: 2 };
 
-    const single = calculateSkillDps(
-      mmHigh, mmData, snipe, gameData
-    );
-    const double = calculateSkillDps(
-      mmHigh, mmData, doubleHitSnipe, gameData
-    );
+    const single = calculateSkillDps(mmHigh, mmData, snipe, gameData);
+    const double = calculateSkillDps(mmHigh, mmData, doubleHitSnipe, gameData);
 
     expect(double.averageDamage).toBe(single.averageDamage * 2);
     expect(double.dps).toBe(single.dps * 2);
-    // damageRange stays per-hit
     expect(double.damageRange.max).toBe(single.damageRange.max);
   });
 
   it('Snipe DPS is gear-independent (same at low and high tier)', () => {
     const snipe = mmData.skills.find((s) => s.name === 'Snipe')!;
-    const highResult = calculateSkillDps(
-      mmHigh, mmData, snipe, gameData
-    );
-    const lowResult = calculateSkillDps(
-      mmLow, mmData, snipe, gameData
-    );
+    const highResult = calculateSkillDps(mmHigh, mmData, snipe, gameData);
+    const lowResult = calculateSkillDps(mmLow, mmData, snipe, gameData);
 
     expect(highResult.dps).toBe(lowResult.dps);
     expect(highResult.dps).toBe(39000);
@@ -864,25 +560,17 @@ describe('Marksman DPS', () => {
 
   it('Strafe (in Snipe Rotation) uses 0.714s attack time at speed 2', () => {
     const strafeRotation = mmData.skills.find((s) => s.name === 'Strafe (in Snipe Rotation)')!;
-    const result = calculateSkillDps(
-      mmHigh, mmData, strafeRotation, gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, strafeRotation, gameData);
 
-    // 7 Strafes per 5s cycle → effective attack time = 5.0/7 = 0.714s
     expect(result.attackTime).toBe(0.714);
-    // Same damage range as standalone Strafe (MM) — same basePower, crit, weapon
     expect(result.damageRange.max).toBe(15187);
     expect(result.damageRange.min).toBe(13695);
   });
 
   it('Strafe (MM) High tier DPS > Low tier', () => {
     const strafe = mmData.skills.find((s) => s.name === 'Strafe (MM)')!;
-    const highResult = calculateSkillDps(
-      mmHigh, mmData, strafe, gameData
-    );
-    const lowResult = calculateSkillDps(
-      mmLow, mmData, strafe, gameData
-    );
+    const highResult = calculateSkillDps(mmHigh, mmData, strafe, gameData);
+    const lowResult = calculateSkillDps(mmLow, mmData, strafe, gameData);
 
     expect(highResult.dps).toBeGreaterThan(lowResult.dps);
   });
@@ -911,12 +599,8 @@ describe('Archmage I/L DPS', () => {
 
   it('Chain Lightning High tier damage range', () => {
     const cl = amData.skills.find((s) => s.name === 'Chain Lightning')!;
-    const result = calculateSkillDps(
-      amHigh, amData, cl, gameData
-    );
+    const result = calculateSkillDps(amHigh, amData, cl, gameData);
 
-    // Magic formula: max = floor(((TMA²/1000 + TMA)/30 + INT/200) * 1.4 * 1.25)
-    // TMA = 1348 + 145 + 220 + echo(68) = 1781
     expect(result.damageRange.max).toBe(300);
     expect(result.damageRange.min).toBe(252);
     expect(result.damageRange.average).toBe(276);
@@ -924,22 +608,17 @@ describe('Archmage I/L DPS', () => {
 
   it('Chain Lightning High tier DPS ~92,400', () => {
     const cl = amData.skills.find((s) => s.name === 'Chain Lightning')!;
-    const result = calculateSkillDps(
-      amHigh, amData, cl, gameData
-    );
+    const result = calculateSkillDps(amHigh, amData, cl, gameData);
 
     expect(result.attackTime).toBe(0.69);
     expect(result.skillDamagePercent).toBe(210);
-    // Multiplicative mage crit: 210 * 1 * 140/100 = 294
     expect(result.critDamagePercent).toBe(294);
     expect(result.dps).toBeCloseTo(89038, -1);
   });
 
   it('Chain Lightning Low tier DPS ~41,848', () => {
     const cl = amData.skills.find((s) => s.name === 'Chain Lightning')!;
-    const result = calculateSkillDps(
-      amLow, amData, cl, gameData
-    );
+    const result = calculateSkillDps(amLow, amData, cl, gameData);
 
     expect(result.attackTime).toBe(0.69);
     expect(result.damageRange.max).toBe(141);
@@ -949,37 +628,25 @@ describe('Archmage I/L DPS', () => {
 
   it('Blizzard High tier DPS', () => {
     const bliz = amData.skills.find((s) => s.name === 'Blizzard')!;
-    const result = calculateSkillDps(
-      amHigh, amData, bliz, gameData
-    );
+    const result = calculateSkillDps(amHigh, amData, bliz, gameData);
 
     expect(result.attackTime).toBe(3.06);
     expect(result.skillDamagePercent).toBe(600);
-    // Multiplicative mage crit: 600 * 1 * 140/100 = 840
     expect(result.critDamagePercent).toBe(840);
     expect(result.dps).toBeCloseTo(55804, -1);
   });
 
   it('uses magic formula (not standard weapon multiplier)', () => {
     const cl = amData.skills.find((s) => s.name === 'Chain Lightning')!;
-    const result = calculateSkillDps(
-      amHigh, amData, cl, gameData
-    );
+    const result = calculateSkillDps(amHigh, amData, cl, gameData);
 
-    // Magic range cap uses raw multiplier: 199999/210 = 952.38
-    // This is well above the max damage (300), so no capping occurs
-    // adjustedRangeNormal should equal average
     expect(result.adjustedRangeNormal).toBe(276);
   });
 
   it('High tier DPS is greater than Low tier', () => {
     for (const skill of amData.skills) {
-      const high = calculateSkillDps(
-        amHigh, amData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        amLow, amData, skill, gameData
-      );
+      const high = calculateSkillDps(amHigh, amData, skill, gameData);
+      const low = calculateSkillDps(amLow, amData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -1021,22 +688,17 @@ describe('Bishop DPS', () => {
 
   it('Angel Ray High tier DPS ~50,750', () => {
     const ar = bishopData.skills.find((s) => s.name === 'Angel Ray')!;
-    const result = calculateSkillDps(
-      bishopHigh, bishopData, ar, gameData
-    );
+    const result = calculateSkillDps(bishopHigh, bishopData, ar, gameData);
 
     expect(result.attackTime).toBe(0.81);
     expect(result.skillDamagePercent).toBe(240);
-    // Multiplicative mage crit: 240 * 1 * 140/100 = 336
     expect(result.critDamagePercent).toBe(336);
     expect(result.dps).toBeCloseTo(49467, -1);
   });
 
   it('Genesis High tier DPS ~40,308', () => {
     const gen = bishopData.skills.find((s) => s.name === 'Genesis')!;
-    const result = calculateSkillDps(
-      bishopHigh, bishopData, gen, gameData
-    );
+    const result = calculateSkillDps(bishopHigh, bishopData, gen, gameData);
 
     expect(result.attackTime).toBe(2.70);
     expect(result.skillDamagePercent).toBe(670);
@@ -1049,25 +711,16 @@ describe('Bishop DPS', () => {
     const cl = amData.skills.find((s) => s.name === 'Chain Lightning')!;
     const ar = bishopData.skills.find((s) => s.name === 'Angel Ray')!;
 
-    const amDps = calculateSkillDps(
-      amHigh, amData, cl, gameData
-    ).dps;
-    const bishopDps = calculateSkillDps(
-      bishopHigh, bishopData, ar, gameData
-    ).dps;
+    const amDps = calculateSkillDps(amHigh, amData, cl, gameData).dps;
+    const bishopDps = calculateSkillDps(bishopHigh, bishopData, ar, gameData).dps;
 
-    // Archmage has 1.4 * 1.25 = 1.75× amp advantage
     expect(amDps).toBeGreaterThan(bishopDps);
   });
 
   it('High tier DPS is greater than Low tier', () => {
     for (const skill of bishopData.skills) {
-      const high = calculateSkillDps(
-        bishopHigh, bishopData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        bishopLow, bishopData, skill, gameData
-      );
+      const high = calculateSkillDps(bishopHigh, bishopData, skill, gameData);
+      const low = calculateSkillDps(bishopLow, bishopData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -1096,13 +749,10 @@ describe('Archmage F/P DPS', () => {
 
   it('Paralyze High tier DPS ~100,050', () => {
     const para = fpData.skills.find((s) => s.name === 'Paralyze')!;
-    const result = calculateSkillDps(
-      fpHigh, fpData, para, gameData
-    );
+    const result = calculateSkillDps(fpHigh, fpData, para, gameData);
 
     expect(result.attackTime).toBe(0.72);
     expect(result.skillDamagePercent).toBe(240);
-    // Multiplicative mage crit: 240 * 1 * 140/100 = 336
     expect(result.critDamagePercent).toBe(336);
     expect(result.damageRange.max).toBe(300);
     expect(result.damageRange.min).toBe(252);
@@ -1111,9 +761,7 @@ describe('Archmage F/P DPS', () => {
 
   it('Paralyze Low tier DPS ~45,313', () => {
     const para = fpData.skills.find((s) => s.name === 'Paralyze')!;
-    const result = calculateSkillDps(
-      fpLow, fpData, para, gameData
-    );
+    const result = calculateSkillDps(fpLow, fpData, para, gameData);
 
     expect(result.attackTime).toBe(0.72);
     expect(result.damageRange.max).toBe(141);
@@ -1123,34 +771,25 @@ describe('Archmage F/P DPS', () => {
 
   it('Meteor High tier DPS', () => {
     const meteor = fpData.skills.find((s) => s.name === 'Meteor')!;
-    const result = calculateSkillDps(
-      fpHigh, fpData, meteor, gameData
-    );
+    const result = calculateSkillDps(fpHigh, fpData, meteor, gameData);
 
     expect(result.attackTime).toBe(3.06);
     expect(result.skillDamagePercent).toBe(620);
-    // Multiplicative mage crit: 620 * 1 * 140/100 = 868
     expect(result.critDamagePercent).toBe(868);
     expect(result.dps).toBeCloseTo(57337, -1);
   });
 
   it('Meteor Low tier DPS', () => {
     const meteor = fpData.skills.find((s) => s.name === 'Meteor')!;
-    const result = calculateSkillDps(
-      fpLow, fpData, meteor, gameData
-    );
+    const result = calculateSkillDps(fpLow, fpData, meteor, gameData);
 
     expect(result.dps).toBeCloseTo(27061, -1);
   });
 
   it('High tier DPS is greater than Low tier', () => {
     for (const skill of fpData.skills) {
-      const high = calculateSkillDps(
-        fpHigh, fpData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        fpLow, fpData, skill, gameData
-      );
+      const high = calculateSkillDps(fpHigh, fpData, skill, gameData);
+      const low = calculateSkillDps(fpLow, fpData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -1178,58 +817,39 @@ describe('Bowmaster DPS', () => {
 
   it('Hurricane uses fixed 0.12s attack time', () => {
     const hurricane = bmData.skills.find((s) => s.name === 'Hurricane')!;
-    const result = calculateSkillDps(
-      bmHigh, bmData, hurricane, gameData
-    );
+    const result = calculateSkillDps(bmHigh, bmData, hurricane, gameData);
 
     expect(result.attackTime).toBe(0.12);
   });
 
   it('Hurricane High tier damage range', () => {
     const hurricane = bmData.skills.find((s) => s.name === 'Hurricane')!;
-    const result = calculateSkillDps(
-      bmHigh, bmData, hurricane, gameData
-    );
+    const result = calculateSkillDps(bmHigh, bmData, hurricane, gameData);
 
-    // DEX: floor(999*1.1) + 158 = 1256, STR: floor(4*1.1) + 97 = 101
-    // totalAttack = 198 + 100 + 10 + floor((198+100+10)*0.04) = 320
-    // Bow 3.4x, mastery 0.9
-    // max = floor((1275 * 3.4 + 83) * 320 / 100) = 14137
-    // min = floor((1275 * 3.4 * 0.9 * 0.9 + 83) * 320 / 100) = 11501
     expect(result.damageRange.max).toBe(14137);
     expect(result.damageRange.min).toBe(11501);
   });
 
   it('Hurricane High tier crit uses 55% rate (40% Critical Shot + 15% SE)', () => {
     const hurricane = bmData.skills.find((s) => s.name === 'Hurricane')!;
-    const result = calculateSkillDps(
-      bmHigh, bmData, hurricane, gameData
-    );
+    const result = calculateSkillDps(bmHigh, bmData, hurricane, gameData);
 
-    // basePower 100, multiplier 1 → skillDmg% = 100
     expect(result.skillDamagePercent).toBe(100);
-    // addBeforeMultiply: (100 + 100 + 140) * 1 = 340
     expect(result.critDamagePercent).toBe(340);
   });
 
   it('Hurricane High tier DPS ~233,073', () => {
     const hurricane = bmData.skills.find((s) => s.name === 'Hurricane')!;
-    const result = calculateSkillDps(
-      bmHigh, bmData, hurricane, gameData
-    );
+    const result = calculateSkillDps(bmHigh, bmData, hurricane, gameData);
 
     expect(result.dps).toBeCloseTo(247834, -2);
   });
 
   it('Hurricane Low tier DPS ~118,581', () => {
     const hurricane = bmData.skills.find((s) => s.name === 'Hurricane')!;
-    const result = calculateSkillDps(
-      bmLow, bmData, hurricane, gameData
-    );
+    const result = calculateSkillDps(bmLow, bmData, hurricane, gameData);
 
     expect(result.attackTime).toBe(0.12);
-    // DEX: floor(700*1.1) + 87 = 857, STR: 4 + 73 = 77
-    // totalAttack = 148 + 60 + 10 + floor((148+60+10)*0.04) = 226
     expect(result.damageRange.max).toBe(6789);
     expect(result.damageRange.min).toBe(5526);
     expect(result.dps).toBeCloseTo(119045, -2);
@@ -1237,38 +857,24 @@ describe('Bowmaster DPS', () => {
 
   it('Arrow Bomb uses scaleOnBase crit formula: 130 * (1 + bonus/100)', () => {
     const arrowBomb = bmData.skills.find((s) => s.name === 'Arrow Bomb')!;
-    const result = calculateSkillDps(
-      bmHigh, bmData, arrowBomb, gameData
-    );
+    const result = calculateSkillDps(bmHigh, bmData, arrowBomb, gameData);
 
-    // skillDmg% = 130 * 1 = 130
     expect(result.skillDamagePercent).toBe(130);
-    // scaleOnBase: basePower * multiplier * (1 + totalCritBonus/100)
-    // totalCritBonus = 100 (built-in) + 140 (SE) = 240
-    // critDmg% = 130 * 1 * (1 + 240/100) = 130 * 3.4 = 442
-    // Source: royals.ms thread #237950
     expect(result.critDamagePercent).toBe(442);
   });
 
   it('Arrow Bomb without SE uses scaleOnBase: 130 * 2 = 260', () => {
     const arrowBomb = bmData.skills.find((s) => s.name === 'Arrow Bomb')!;
     const noSeBuild = { ...bmHigh, sharpEyes: false };
-    const result = calculateSkillDps(
-      noSeBuild, bmData, arrowBomb, gameData
-    );
+    const result = calculateSkillDps(noSeBuild, bmData, arrowBomb, gameData);
 
-    // scaleOnBase: 130 * 1 * (1 + 100/100) = 130 * 2 = 260
     expect(result.critDamagePercent).toBe(260);
   });
 
   it('High tier DPS is greater than Low tier for all skills', () => {
     for (const skill of bmData.skills) {
-      const high = calculateSkillDps(
-        bmHigh, bmData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        bmLow, bmData, skill, gameData
-      );
+      const high = calculateSkillDps(bmHigh, bmData, skill, gameData);
+      const low = calculateSkillDps(bmLow, bmData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -1298,37 +904,25 @@ describe('Hero (Axe) DPS', () => {
     expect(brandish.weaponType).toBe('2H Axe');
     expect(brandish.attackRatio).toEqual({ slash: 0.5, stab: 0.5 });
 
-    const result = calculateSkillDps(
-      axeHigh, axeData, brandish, gameData
-    );
+    const result = calculateSkillDps(axeHigh, axeData, brandish, gameData);
 
-    // STR: floor(999*1.1) + 174 = 1272, DEX: floor(23*1.1) + 102 = 127
-    // totalAttack = 208 + 100 + floor(308*0.04) = 320
-    // 2H Axe effective multiplier: 0.5*4.8 + 0.5*3.4 = 4.1
-    // max = floor((1273 * 4.1 + 127) * 320 / 100) = 17108
-    // min = floor((1273 * 4.1 * 0.9 * 0.6 + 127) * 320 / 100) = 9425
     expect(result.damageRange.max).toBe(17108);
     expect(result.damageRange.min).toBe(9425);
   });
 
   it('Brandish High tier DPS ~221,170', () => {
     const brandish = axeData.skills.find((s) => s.name === 'Brandish')!;
-    const result = calculateSkillDps(
-      axeHigh, axeData, brandish, gameData
-    );
+    const result = calculateSkillDps(axeHigh, axeData, brandish, gameData);
 
     expect(result.attackTime).toBe(0.63);
     expect(result.skillDamagePercent).toBe(494);
-    // SE: (260 + 140) * 1.9 = 760
     expect(result.critDamagePercent).toBe(760);
     expect(result.dps).toBeCloseTo(224857, -2);
   });
 
   it('Brandish Low tier DPS ~113,983', () => {
     const brandish = axeData.skills.find((s) => s.name === 'Brandish')!;
-    const result = calculateSkillDps(
-      axeLow, axeData, brandish, gameData
-    );
+    const result = calculateSkillDps(axeLow, axeData, brandish, gameData);
 
     expect(result.attackTime).toBe(0.63);
     expect(result.damageRange.max).toBe(8425);
@@ -1340,15 +934,9 @@ describe('Hero (Axe) DPS', () => {
     const axeBrandish = axeData.skills.find((s) => s.name === 'Brandish')!;
     const swordBrandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
 
-    const axeResult = calculateSkillDps(
-      axeHigh, axeData, axeBrandish, gameData
-    );
-    const swordResult = calculateSkillDps(
-      heroHigh, heroData, swordBrandish, gameData
-    );
+    const axeResult = calculateSkillDps(axeHigh, axeData, axeBrandish, gameData);
+    const swordResult = calculateSkillDps(heroHigh, heroData, swordBrandish, gameData);
 
-    // Same stats, same attack time — but Brandish is 1 slash + 1 stab,
-    // giving Axe effective 4.1 vs Sword's uniform 4.6
     expect(axeResult.attackTime).toBe(swordResult.attackTime);
     expect(axeResult.damageRange.max).toBeLessThan(swordResult.damageRange.max);
     expect(axeResult.dps).toBeLessThan(swordResult.dps);
@@ -1377,38 +965,25 @@ describe('Corsair DPS', () => {
 
   it('Battleship Cannon High tier damage range', () => {
     const cannon = sairData.skills.find((s) => s.name === 'Battleship Cannon')!;
-    const result = calculateSkillDps(
-      sairHigh, sairData, cannon, gameData
-    );
+    const result = calculateSkillDps(sairHigh, sairData, cannon, gameData);
 
-    // DEX: floor(999*1.1) + 165 = 1263, STR: 4 + 90 = 94
-    // totalAttack = 172 + 100 + 20 + floor(292*0.04) = 292 + 11 = 303
-    // Gun 3.6x
-    // max = floor((1282 * 3.6 + 76) * 303 / 100) = 14214
-    // min = floor((1282 * 3.6 * 0.9 * 0.6 + 76) * 303 / 100) = 7781
     expect(result.damageRange.max).toBe(14214);
     expect(result.damageRange.min).toBe(7781);
   });
 
   it('Battleship Cannon High tier DPS ~350,586', () => {
     const cannon = sairData.skills.find((s) => s.name === 'Battleship Cannon')!;
-    const result = calculateSkillDps(
-      sairHigh, sairData, cannon, gameData
-    );
+    const result = calculateSkillDps(sairHigh, sairData, cannon, gameData);
 
     expect(result.attackTime).toBe(0.60);
-    // basePower 380, multiplier 1.2 → 456
     expect(result.skillDamagePercent).toBe(456);
-    // SE: (380 + 140) * 1.2 = 624
     expect(result.critDamagePercent).toBe(624);
     expect(result.dps).toBeCloseTo(352800, -2);
   });
 
   it('Battleship Cannon Low tier DPS ~180,049', () => {
     const cannon = sairData.skills.find((s) => s.name === 'Battleship Cannon')!;
-    const result = calculateSkillDps(
-      sairLow, sairData, cannon, gameData
-    );
+    const result = calculateSkillDps(sairLow, sairData, cannon, gameData);
 
     expect(result.attackTime).toBe(0.60);
     expect(result.damageRange.max).toBe(7296);
@@ -1418,33 +993,24 @@ describe('Corsair DPS', () => {
 
   it('Rapid Fire uses Hurricane speed (0.12s)', () => {
     const rf = sairData.skills.find((s) => s.name === 'Rapid Fire')!;
-    const result = calculateSkillDps(
-      sairHigh, sairData, rf, gameData
-    );
+    const result = calculateSkillDps(sairHigh, sairData, rf, gameData);
 
     expect(result.attackTime).toBe(0.12);
   });
 
   it('Rapid Fire High tier DPS ~241,520', () => {
     const rf = sairData.skills.find((s) => s.name === 'Rapid Fire')!;
-    const result = calculateSkillDps(
-      sairHigh, sairData, rf, gameData
-    );
+    const result = calculateSkillDps(sairHigh, sairData, rf, gameData);
 
-    // basePower 200, multiplier 1.2 → 240
     expect(result.skillDamagePercent).toBe(240);
-    // SE: (200 + 140) * 1.2 = 408
     expect(result.critDamagePercent).toBe(408);
-    // Same damage range as Cannon (same weapon/class)
     expect(result.damageRange.max).toBe(14214);
     expect(result.dps).toBeCloseTo(243045, -2);
   });
 
   it('Rapid Fire Low tier DPS ~124,036', () => {
     const rf = sairData.skills.find((s) => s.name === 'Rapid Fire')!;
-    const result = calculateSkillDps(
-      sairLow, sairData, rf, gameData
-    );
+    const result = calculateSkillDps(sairLow, sairData, rf, gameData);
 
     expect(result.dps).toBeCloseTo(124987, -2);
   });
@@ -1456,12 +1022,8 @@ describe('Corsair DPS', () => {
 
   it('High tier DPS is greater than Low tier for all skills', () => {
     for (const skill of sairData.skills) {
-      const high = calculateSkillDps(
-        sairHigh, sairData, skill, gameData
-      );
-      const low = calculateSkillDps(
-        sairLow, sairData, skill, gameData
-      );
+      const high = calculateSkillDps(sairHigh, sairData, skill, gameData);
+      const low = calculateSkillDps(sairLow, sairData, skill, gameData);
       expect(high.dps).toBeGreaterThan(low.dps);
     }
   });
@@ -1489,46 +1051,31 @@ describe('Buccaneer DPS', () => {
 
   it('Demolition High tier damage range', () => {
     const demo = buccData.skills.find((s) => s.name === 'Demolition')!;
-    const result = calculateSkillDps(
-      buccHigh, buccData, demo, gameData
-    );
+    const result = calculateSkillDps(buccHigh, buccData, demo, gameData);
 
-    // STR: floor(999*1.1) + 151 = 1249, DEX: floor(23*1.1) + 116 = 141
-    // totalAttack = 176 + 100 + 0 + floor(276*0.04) = 276 + 11 = 287
-    // Knuckle 4.8x
-    // max = floor((1250 * 4.8 + 141) * 287 / 100) = 17624
-    // min = floor((1250 * 4.8 * 0.9 * 0.6 + 141) * 287 / 100) = 9703
     expect(result.damageRange.max).toBe(17624);
     expect(result.damageRange.min).toBe(9703);
   });
 
   it('Demolition uses fixed 2.34s attack time', () => {
     const demo = buccData.skills.find((s) => s.name === 'Demolition')!;
-    const result = calculateSkillDps(
-      buccHigh, buccData, demo, gameData
-    );
+    const result = calculateSkillDps(buccHigh, buccData, demo, gameData);
 
     expect(result.attackTime).toBe(2.34);
   });
 
   it('Demolition High tier DPS ~247,417', () => {
     const demo = buccData.skills.find((s) => s.name === 'Demolition')!;
-    const result = calculateSkillDps(
-      buccHigh, buccData, demo, gameData
-    );
+    const result = calculateSkillDps(buccHigh, buccData, demo, gameData);
 
-    // basePower 500, multiplier 1.0 → 500
     expect(result.skillDamagePercent).toBe(500);
-    // SE: (500 + 140) * 1.0 = 640
     expect(result.critDamagePercent).toBe(640);
     expect(result.dps).toBeCloseTo(243374, -2);
   });
 
   it('Demolition Low tier DPS ~121,362', () => {
     const demo = buccData.skills.find((s) => s.name === 'Demolition')!;
-    const result = calculateSkillDps(
-      buccLow, buccData, demo, gameData
-    );
+    const result = calculateSkillDps(buccLow, buccData, demo, gameData);
 
     expect(result.damageRange.max).toBe(8685);
     expect(result.damageRange.min).toBe(4785);
@@ -1540,9 +1087,7 @@ describe('Buccaneer DPS', () => {
     expect(comboSkills.length).toBe(4);
 
     for (const skill of comboSkills) {
-      const result = calculateSkillDps(
-        buccHigh, buccData, skill, gameData
-      );
+      const result = calculateSkillDps(buccHigh, buccData, skill, gameData);
       expect(result.attackTime).toBe(4.04);
     }
   });
@@ -1572,18 +1117,13 @@ describe('Buccaneer DPS', () => {
 
   it('High tier DPS is greater than Low tier for standalone Demolition', () => {
     const demo = buccData.skills.find((s) => s.name === 'Demolition')!;
-    const high = calculateSkillDps(
-      buccHigh, buccData, demo, gameData
-    );
-    const low = calculateSkillDps(
-      buccLow, buccData, demo, gameData
-    );
+    const high = calculateSkillDps(buccHigh, buccData, demo, gameData);
+    const low = calculateSkillDps(buccLow, buccData, demo, gameData);
     expect(high.dps).toBeGreaterThan(low.dps);
   });
 });
 
 describe('damage cap behavior', () => {
-  // Synthetic skill with extreme basePower to trigger the 199,999 damage cap.
   const capSkill: SkillEntry = {
     name: 'Cap Test Skill',
     basePower: 1000,
@@ -1621,12 +1161,7 @@ describe('damage cap behavior', () => {
   };
 
   it('triggers adjusted range when skill damage exceeds cap', () => {
-    // skillDamagePercent = 1000 * 5 = 5000 → skillMultiplier = 50.0
-    // rangeCap = 199999 / 50 = 3999.98
-    // With these stats, max damage range should far exceed 3999, so adjusted < average
-    const result = calculateSkillDps(
-      capBuild, capClassData, capSkill, gameData
-    );
+    const result = calculateSkillDps(capBuild, capClassData, capSkill, gameData);
     expect(result.skillDamagePercent).toBe(5000);
     expect(result.adjustedRangeNormal).toBeLessThan(result.damageRange.average);
   });
@@ -1638,11 +1173,7 @@ describe('damage cap behavior', () => {
       basePower: 100,
       multiplier: 1,
     };
-    // skillDamagePercent = 100 → skillMultiplier = 1.0 → rangeCap = 199999
-    // Max damage with these stats should be well below 199999
-    const result = calculateSkillDps(
-      capBuild, capClassData, lowSkill, gameData
-    );
+    const result = calculateSkillDps(capBuild, capClassData, lowSkill, gameData);
     expect(result.skillDamagePercent).toBe(100);
     expect(result.adjustedRangeNormal).toBe(result.damageRange.average);
   });
@@ -1650,39 +1181,25 @@ describe('damage cap behavior', () => {
 
 describe('zero crit rate', () => {
   it('uses the no-crit path when totalCritRate is 0', () => {
-    // Hero Brandish has no builtInCritRate. With sharpEyes: false, totalCritRate = 0.
     const noCritBuild: CharacterBuild = {
       ...heroHigh,
       sharpEyes: false,
     };
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      noCritBuild, heroData, brandish, gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(noCritBuild, heroData, brandish, gameData);
 
-    // With no crit: averageDamage = skillMultiplier * adjustedRange * hitCount
     const skillMultiplier = result.skillDamagePercent / 100;
     const expectedAvgDmg = skillMultiplier * result.adjustedRangeNormal * brandish.hitCount;
     expect(result.averageDamage).toBeCloseTo(expectedAvgDmg, 0);
 
-    // And DPS = averageDamage / attackTime
     expect(result.dps).toBeCloseTo(expectedAvgDmg / result.attackTime, 0);
   });
 });
 
 describe('DPS result structure', () => {
   it('includes all expected fields', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroHigh,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
 
     expect(result.skillName).toBe('Brandish (Sword)');
     expect(result.attackTime).toBeGreaterThan(0);
@@ -1697,49 +1214,25 @@ describe('DPS result structure', () => {
 
 describe('uncapped DPS fields', () => {
   it('Hero high-tier Brandish has capLossPercent >= 0 and uncappedDps close to dps (not hitting cap)', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroHigh,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
 
-    // Hero high-tier range (10352-18831) is well below rangeCap (~40486)
-    // so capped and uncapped should be approximately equal
     expect(result.uncappedDps).toBeCloseTo(result.dps, 0);
     expect(result.capLossPercent).toBeGreaterThanOrEqual(0);
     expect(result.capLossPercent).toBeLessThanOrEqual(100);
   });
 
   it('low-tier class well below the cap has capLossPercent === 0 and uncappedDps === dps', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroLow,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroLow, heroData, brandish, gameData);
 
-    // Low tier damage range is well below the cap, so no capping occurs
     expect(result.capLossPercent).toBe(0);
     expect(result.uncappedDps).toBe(result.dps);
   });
 
   it('capLossPercent matches (uncappedDps - dps) / uncappedDps * 100', () => {
-    const brandish = heroData.skills.find(
-      (s) => s.name === 'Brandish (Sword)'
-    )!;
-    const result = calculateSkillDps(
-      heroHigh,
-      heroData,
-      brandish,
-      gameData
-    );
+    const brandish = heroData.skills.find((s) => s.name === 'Brandish (Sword)')!;
+    const result = calculateSkillDps(heroHigh, heroData, brandish, gameData);
 
     const expectedCapLoss = result.uncappedDps > 0
       ? ((result.uncappedDps - result.dps) / result.uncappedDps) * 100
@@ -1748,18 +1241,12 @@ describe('uncapped DPS fields', () => {
   });
 
   it('fixedDamage skills have uncappedDps === dps and capLossPercent === 0', () => {
-    // Marksman Snipe uses fixedDamage
     const mmData = loadClassSkills('Marksman');
     const mmHigh = TEST_BUILDS['marksman-high'];
     const snipe = mmData.skills.find((s) => s.name === 'Snipe')!;
     expect(snipe.fixedDamage).toBeDefined();
 
-    const result = calculateSkillDps(
-      mmHigh,
-      mmData,
-      snipe,
-      gameData
-    );
+    const result = calculateSkillDps(mmHigh, mmData, snipe, gameData);
 
     expect(result.uncappedDps).toBe(result.dps);
     expect(result.capLossPercent).toBe(0);
@@ -1768,43 +1255,22 @@ describe('uncapped DPS fields', () => {
 
 describe('element modifier × damage cap interaction', () => {
   it('Paladin Blast with 1.5x holy weakness hits the cap', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
 
-    // Without element modifier — no cap loss (established baseline)
-    const base = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData
-    );
+    const base = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
     expect(base.capLossPercent).toBe(0);
 
-    // With 1.5x element modifier — should now hit the cap
-    // rangeCap = 199,999 / (8.12 * 1.5) = 16,420 which is below max damage 18,173
-    const withElement = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData,
-      1.5
-    );
+    const withElement = calculateSkillDps(paladinHigh, paladinData, blast, gameData, 1.5);
 
     expect(withElement.capLossPercent).toBeGreaterThan(0);
     expect(withElement.dps).toBeLessThan(withElement.uncappedDps);
   });
 
   it('element modifier 1.0 produces same results as no element modifier', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
 
-    const base = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData
-    );
-    const withOne = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData,
-      1.0
-    );
+    const base = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
+    const withOne = calculateSkillDps(paladinHigh, paladinData, blast, gameData, 1.0);
 
     expect(withOne.dps).toBe(base.dps);
     expect(withOne.uncappedDps).toBe(base.uncappedDps);
@@ -1812,55 +1278,28 @@ describe('element modifier × damage cap interaction', () => {
   });
 
   it('uncappedDps scales linearly with element modifier', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
 
-    const base = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData
-    );
-    const withElement = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData,
-      1.5
-    );
+    const base = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
+    const withElement = calculateSkillDps(paladinHigh, paladinData, blast, gameData, 1.5);
 
-    // Uncapped DPS should scale exactly by the element modifier
     expect(withElement.uncappedDps).toBeCloseTo(base.uncappedDps * 1.5, 5);
   });
 
   it('capped DPS is less than naive uncapped × element scaling', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
 
-    const base = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData
-    );
-    const withElement = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData,
-      1.5
-    );
+    const base = calculateSkillDps(paladinHigh, paladinData, blast, gameData);
+    const withElement = calculateSkillDps(paladinHigh, paladinData, blast, gameData, 1.5);
 
-    // The cap should eat into some of the element-boosted damage
     expect(withElement.dps).toBeLessThan(base.dps * 1.5);
   });
 
   it('element resistance (0.5x) does not introduce cap loss', () => {
-    const blast = paladinData.skills.find(
-      (s) => s.name === 'Blast (Holy, Sword)'
-    )!;
+    const blast = paladinData.skills.find((s) => s.name === 'Blast (Holy, Sword)')!;
 
-    const withResist = calculateSkillDps(
-      paladinHigh, paladinData, blast,
-      gameData,
-      0.5
-    );
+    const withResist = calculateSkillDps(paladinHigh, paladinData, blast, gameData, 0.5);
 
-    // 0.5x reduces damage, so it moves further from cap, not closer
     expect(withResist.capLossPercent).toBe(0);
     expect(withResist.dps).toBeCloseTo(withResist.uncappedDps, 5);
   });
@@ -1936,7 +1375,6 @@ describe('Bullseye toggle', () => {
     const result = calculateSkillDps(corsairBuild, corsairClassData, cannonSkill, gameData);
     const resultNoBullseye = calculateSkillDps(corsairBuild, corsairClassData, cannonSkillNoBullseye, gameData);
     expect(result.critDamagePercent).toBeGreaterThan(resultNoBullseye.critDamagePercent);
-    // addBeforeMultiply: (380 + 140) * 1.2 = 624 vs (380 + 140) * 1.0 = 520
     expect(result.critDamagePercent).toBeCloseTo((380 + 140) * 1.2, 5);
     expect(resultNoBullseye.critDamagePercent).toBeCloseTo((380 + 140) * 1.0, 5);
   });
