@@ -8,3 +8,6 @@ web/node_modules/
 docs/plans/
 .firebase/
 firebase-debug*.log
+web/playwright-report/
+web/test-results/
+web/e2e/screenshots/

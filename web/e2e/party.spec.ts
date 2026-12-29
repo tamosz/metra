@@ -52,7 +52,7 @@ test.describe('party builder', () => {
     await page.getByRole('button', { name: 'Rainbow' }).click();
 
     await expect(page.getByText('Total Party DPS')).toBeVisible();
-    await expect(page.getByText('SE')).toBeVisible();
+    await expect(page.getByText('SE', { exact: true })).toBeVisible();
 
     await page.screenshot({ path: SC('rainbow-buffs') });
   });
