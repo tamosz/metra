@@ -6,7 +6,7 @@ A balance simulator for Royals staff and community. Every number traces back to 
 
 ## Done
 
-- 14 classes with verified DPS (11 physical + Archmage I/L, Archmage F/P, Bishop). Weapon variants (Hero Axe, Paladin BW) are separate classes with their own skill files and gear templates.
+- 15 class/weapon variants with verified DPS (12 physical including Hero/ST/Axe and Paladin/BW + Archmage I/L, Archmage F/P, Bishop). Weapon variants are separate classes with their own skill files and gear templates.
 - Standard and magic damage formulas (spell/weapon amplification)
 - Proposal pipeline (JSON → simulate → compare → report)
 - CLI with baseline rankings + proposal comparison
@@ -59,13 +59,9 @@ Make the dashboard the primary exploration tool. Reduce the distance between "I 
 
 **~~Chart animations~~** → shipped (see Done)
 
-**Mobile filter UX**
-- Collapsible "Simulation Settings" panel, closed by default
-- Summary chip showing active state: "SE off · Holy weak · KB on"
-- Desktop keeps the current inline layout
+- **~~Mobile filter UX~~** → shipped (collapsible "Simulation Settings" panel with active-filter summary chip on mobile)
 
-**CSV export**
-- Export simulation results for people who want to do their own analysis in sheets
+- **~~CSV export~~** → shipped (export filtered/sorted rankings from the dashboard)
 
 ## Phase 3: Community Features
 
@@ -104,8 +100,8 @@ Hero is now split into Claymore and Stonetooth variants. Other weapon splits (e.
 
 ```
 Now:
-  Static site ← Vite build ← React SPA
-  Engine runs client-side (no server needed)
+  Firebase Hosting (`base: '/'`) ← Vite build ← React SPA (lazy-loaded pages)
+  Engine runs client-side (`@metra/engine`, no server needed)
 
 Phase 3 (if community features need persistence):
   Static site ← React SPA

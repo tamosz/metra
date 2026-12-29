@@ -10,7 +10,6 @@ import {
   calculateThrowingStarRange,
   calculateMagicDamageRange,
   calculateAdjustedRange,
-  calculateRangeCap,
   getWeaponMultiplier,
   type DamageRange,
 } from './damage.js';

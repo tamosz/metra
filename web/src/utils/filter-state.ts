@@ -11,7 +11,20 @@ function setsEqual(a: Set<string>, b: Set<string>): boolean {
   return true;
 }
 
-export function buildFilterState(controls: SimulationFiltersContextType): FilterState {
+export type FilterStateInput = Pick<
+  SimulationFiltersContextType,
+  | 'buffOverrides'
+  | 'elementModifiers'
+  | 'kbEnabled'
+  | 'bossAttackInterval'
+  | 'bossAccuracy'
+  | 'targetCount'
+  | 'capEnabled'
+  | 'activeGroups'
+  | 'breakdownEnabled'
+>;
+
+export function buildFilterState(controls: FilterStateInput): FilterState {
   const state: FilterState = {};
 
   if (Object.keys(controls.buffOverrides).length > 0) {

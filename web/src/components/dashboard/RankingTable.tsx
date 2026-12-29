@@ -215,8 +215,11 @@ export function RankingTable({
     return diffs;
   }, [data, deltaMap, sortColumn, getEffectiveDps]);
 
+  const transitionId = animation?.transitionId;
+  const prefersReducedMotion = animation?.prefersReducedMotion;
+
   useLayoutEffect(() => {
-    if (!animation || animation.prefersReducedMotion) {
+    if (transitionId === undefined || prefersReducedMotion) {
       const positions = new Map<string, number>();
       for (const [key, el] of rowRefs.current) {
         positions.set(key, el.getBoundingClientRect().top);
@@ -251,15 +254,15 @@ export function RankingTable({
       positions.set(key, el.getBoundingClientRect().top);
     }
     prevPositions.current = positions;
-  }, [sorted, animation?.transitionId, expandedRows]);
+  }, [sorted, transitionId, prefersReducedMotion, expandedRows]);
 
   useEffect(() => {
-    if (!animation || animation.transitionId === lastEmphasisIdRef.current) return;
-    lastEmphasisIdRef.current = animation.transitionId;
+    if (transitionId === undefined || transitionId === lastEmphasisIdRef.current) return;
+    lastEmphasisIdRef.current = transitionId;
     setEmphasisFading(false);
     const timer = setTimeout(() => setEmphasisFading(true), EMPHASIS_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [animation?.transitionId]);
+  }, [transitionId]);
 
   const thBase = 'px-3 py-2 text-[11px] uppercase tracking-wide text-text-dim font-medium';
   const thSortable = `${thBase} cursor-pointer select-none`;

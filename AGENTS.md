@@ -74,7 +74,7 @@ Five layers. Keep them cleanly separated.
 Static game data stored as JSON files, version-controlled, human-readable and human-editable. This is the "current state of Royals."
 
 Actual files:
-- `skills/` — one file per class (`hero.json`, `hero-axe.json`, `dark-knight.json`, `paladin.json`, `paladin-bw.json`, `night-lord.json`, `bowmaster.json`, `marksman.json`, `sair.json`, `bucc.json`, `shadower.json`, `archmage-il.json`, `archmage-fp.json`, `bishop.json`). Each contains mastery, stat mapping, SE crit config, and a `skills[]` array.
+- `skills/` — one file per class/weapon variant (`hero.json`, `hero-st.json`, `hero-axe.json`, `dark-knight.json`, `paladin.json`, `paladin-bw.json`, `night-lord.json`, `bowmaster.json`, `marksman.json`, `sair.json`, `bucc.json`, `shadower.json`, `archmage-il.json`, `archmage-fp.json`, `bishop.json`). Each contains mastery, stat mapping, SE crit config, and a `skills[]` array.
 - `gear-budget.json` — shared gear budget defining stat/WATK values applied uniformly across all physical classes. One build per class (no funding tiers).
 - `gear-templates/` — per-class base files (`*.base.json`) defining weapon type, speed, godly clean WATK, class-specific stats (shield, passive WATK, projectile), and buff configuration. Mages also have `*-perfect.json` overrides for MATK-specific values. Physical class builds are computed from base + shared budget via `src/data/gear-compute.ts`.
 - `weapons.json` — weapon type slash/stab multipliers for the damage formula.
@@ -152,24 +152,13 @@ Analyzes simulation results and flags statistical outliers. Pure functions, no I
 CLI: `npm run simulate -- --audit` appends the audit report after baseline rankings.
 
 ### 5. Web Interface (`/web`)
-React + Vite single-page app with its own `package.json`. Consumes the engine via `src/core.ts` (a browser-safe re-export that excludes fs-based loaders).
+React + Vite single-page app with its own `package.json`, deployed to Firebase Hosting (`base: '/'`). Consumes pure simulation and gear resolution functions directly from `@metra/engine` and proposal/report helpers from `src/`.
 
-- Dashboard with baseline DPS rankings and composable filter controls (buff toggles, element toggles, KB toggle with boss parameters, target count, damage cap toggle)
-- Skill detail drilldown — click a ranking row to see crit contribution, damage range, attack time, cap loss, Shadow Partner status
-- Build explorer — gear/stat overrides with sliders/inputs, real-time DPS recalc, marginal gain table ("what to upgrade next?")
-- Interactive proposal builder (create, edit, simulate) with comparison chart overlay and rank bump chart
-- Formula reference page — full documentation of all engine formulas with LaTeX rendering
-- URL sharing via lz-string compressed proposals (`#p=`), builds (`#b=`), and comparisons (`#c=`)
-- BBCode export for royals.ms forum posts (`src/report/bbcode.ts`)
-- Per-class saved builds — store and recall custom character configurations via localStorage
-- Saved filter presets — name and save toggle combinations, one-click context switching
-- Chart animations — animated bar transitions on filter toggle
-- Party DPS page — 6-man party builder with shared buff contributions (SE, SI), total party DPS, class swap analysis
-- Support class disclaimer — contextual note for Bishop/Archmage I/L in rankings
-- Game terminology tooltips via `utils/game-terms.ts`
-- Error boundaries with recovery
-- Mobile-responsive layout
-- Playwright e2e tests in `web/e2e/`
+- **Rankings** (`Dashboard`) — baseline DPS rankings, composable filter controls (buffs, elements, KB, target count, damage cap, skill groups, efficiency sliders, buff breakdown), power scaling chart, inline Edit Mode with ghost bars/rank deltas/export, CSV export, saved filter presets, URL permalinks (`#f=`, `#p=`), collapsible mobile filter panel, and skill detail drilldown.
+- **Gear** (`GearPage`, lazy-loaded) — shared gear mannequin, budget breakdown, weapon card grid, WATK composition chart, and scaling curve notes.
+- **Formulas** (`FormulasPage`, lazy-loaded with KaTeX) — full documentation of all engine formulas with LaTeX rendering and per-class highlights.
+- **Party** (`PartyBuilder`, lazy-loaded) — 6-man party builder with shared buff contributions (SE, SI), mixed-rotation aware DPS, slot swap analysis, URL sharing (`#party=`), and precomputed top-party tier list.
+- Game terminology tooltips via `utils/game-terms.ts`, error boundaries with recovery, responsive layout, and Playwright e2e tests in `web/e2e/`.
 
 ## Royals Domain Knowledge
 
@@ -197,7 +186,7 @@ Key design points:
 
 ### Classes
 
-14 classes implemented. Per-class details (weapons, multipliers, skill data, combo rotations) live in `data/skills/*.json` and `data/references/class-guides.md`. Classes with weapon variants (Hero/Axe, Paladin/BW) have separate skill files and base templates.
+15 class/weapon variants implemented. Per-class details (weapons, multipliers, skill data, combo rotations) live in `data/skills/*.json` and `data/references/class-guides.md`. Classes with weapon variants (Hero/ST/Axe, Paladin/BW) have separate skill files and base templates.
 
 ### Funding & Gear
 
@@ -264,6 +253,7 @@ metra/
 │           ├── dps.ts           # full DPS pipeline
 │           ├── build-dps.ts     # build-level DPS calculation
 │           ├── knockback.ts     # KB uptime modeling (Stance, Shadow Shifter)
+│           ├── gear-resolver.ts # pure build computation & mage template resolution
 │           ├── marginal.ts      # marginal gain analysis
 │           ├── party.ts         # party DPS simulation
 │           ├── party-optimization.ts  # class swap analysis
@@ -276,7 +266,7 @@ metra/
 │   ├── weapons.json             # weapon type multipliers
 │   ├── attack-speed.json        # speed tier → attack time table
 │   ├── mw.json                  # MW level → stat multiplier
-│   ├── skills/                  # one file per class (14 classes)
+│   ├── skills/                  # one file per class/weapon variant (15 files)
 │   ├── gear-templates/          # *.base.json (class+weapon), *-perfect.json (mage overrides)
 │   └── references/              # extracted forum knowledge by topic
 ├── proposals/                   # balance change proposals
