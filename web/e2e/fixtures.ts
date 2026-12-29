@@ -57,5 +57,5 @@ export function encodeProposalHash(proposal: TestProposal): string {
 }
 
 export async function navigateToDashboard(page: Page) {
-  await page.getByRole('button', { name: 'Rankings' }).click();
+  await page.getByRole('button', { name: 'rankings' }).click();
 }

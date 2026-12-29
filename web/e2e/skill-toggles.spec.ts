@@ -1,21 +1,38 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const SKILL_GROUP_LABELS = ['Main', 'Warriors', 'Mages', 'Archers', 'Thieves', 'Pirates', 'Multi-target'];
 
-// Warrior classes include Hero, Dark Knight, Paladin (not variants like Hero (Axe), Paladin (BW))
 const WARRIOR_CLASSES = ['Hero', 'Dark Knight', 'Paladin'];
 const MAGE_CLASSES = ['Bishop', 'Archmage I/L', 'Archmage F/P'];
 const ARCHER_CLASSES = ['Bowmaster', 'Marksman'];
 const THIEF_CLASSES = ['Night Lord', 'Shadower'];
 const PIRATE_CLASSES = ['Corsair', 'Buccaneer'];
 
-function skillToggle(page: import('@playwright/test').Page, label: string) {
-  return page.getByRole('button', { name: label, exact: true }).and(
-    page.locator('[aria-pressed]'),
-  );
+function groupMenu(page: Page) {
+  return page.getByRole('group', { name: 'Skill group filters' });
 }
 
-function getTableClassNames(page: import('@playwright/test').Page) {
+async function openSkillsMenu(page: Page) {
+  if (!(await groupMenu(page).isVisible())) {
+    const trigger = page.locator('div', { has: page.locator('span', { hasText: /^Skills$/ }) }).locator('button').first();
+    await trigger.click();
+    await expect(groupMenu(page)).toBeVisible();
+  }
+}
+
+async function closeSkillsMenu(page: Page) {
+  if (await groupMenu(page).isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(groupMenu(page)).not.toBeVisible();
+  }
+}
+
+async function toggleSkillGroup(page: Page, label: string) {
+  await openSkillsMenu(page);
+  await groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true }).click();
+}
+
+function getTableClassNames(page: Page) {
   return page.getByTestId('ranking-table').locator('tbody tr td:nth-child(2)').allTextContents();
 }
 
@@ -25,206 +42,166 @@ test.describe('skill group toggles', () => {
     await expect(page.getByTestId('ranking-table')).toBeVisible();
   });
 
-  test('all toggle buttons are visible with correct labels', async ({ page }) => {
+  test('all toggle items are visible with correct labels', async ({ page }) => {
+    await openSkillsMenu(page);
     for (const label of SKILL_GROUP_LABELS) {
-      await expect(skillToggle(page, label)).toBeVisible();
+      await expect(groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true })).toBeVisible();
     }
   });
 
   test('Main toggle is active by default, others are not', async ({ page }) => {
-    await expect(skillToggle(page, 'Main')).toHaveAttribute('aria-pressed', 'true');
+    await openSkillsMenu(page);
+    await expect(groupMenu(page).getByRole('menuitemcheckbox', { name: 'Main', exact: true })).toHaveAttribute('aria-checked', 'true');
     for (const label of SKILL_GROUP_LABELS.slice(1)) {
-      await expect(skillToggle(page, label)).toHaveAttribute('aria-pressed', 'false');
+      await expect(groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true })).toHaveAttribute('aria-checked', 'false');
     }
   });
 
   test('deselecting all toggles shows empty state without crashing', async ({ page }) => {
-    // Main is the only active toggle by default — click it to deselect all
-    await skillToggle(page, 'Main').click();
-    await expect(skillToggle(page, 'Main')).toHaveAttribute('aria-pressed', 'false');
+    await toggleSkillGroup(page, 'Main');
+    await expect(groupMenu(page).getByRole('menuitemcheckbox', { name: 'Main', exact: true })).toHaveAttribute('aria-checked', 'false');
+    await closeSkillsMenu(page);
 
-    // Table should show empty state
     const table = page.getByTestId('ranking-table');
     await expect(table.locator('tbody tr td')).toContainText('No results');
 
-    // Page should not crash — verify we can still interact
-    await skillToggle(page, 'Main').click();
-    await expect(skillToggle(page, 'Main')).toHaveAttribute('aria-pressed', 'true');
-    const rowCount = await table.locator('tbody tr').count();
-    expect(rowCount).toBeGreaterThan(0);
+    await toggleSkillGroup(page, 'Main');
+    await expect(groupMenu(page).getByRole('menuitemcheckbox', { name: 'Main', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await closeSkillsMenu(page);
+    expect(await table.locator('tbody tr').count()).toBeGreaterThan(0);
   });
 
   test('Warriors toggle shows only warrior classes', async ({ page }) => {
-    // Deactivate Main, activate Warriors
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Warriors').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Warriors');
+    await closeSkillsMenu(page);
 
     const classNames = await getTableClassNames(page);
     expect(classNames.length).toBeGreaterThan(0);
     for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        WARRIOR_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect(WARRIOR_CLASSES.some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
   test('Mages toggle shows only mage classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Mages').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Mages');
+    await closeSkillsMenu(page);
 
     const classNames = await getTableClassNames(page);
     expect(classNames.length).toBeGreaterThan(0);
     for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        MAGE_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect(MAGE_CLASSES.some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
   test('Archers toggle shows only archer classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Archers').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Archers');
+    await closeSkillsMenu(page);
 
     const classNames = await getTableClassNames(page);
     expect(classNames.length).toBeGreaterThan(0);
     for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        ARCHER_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect(ARCHER_CLASSES.some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
   test('Thieves toggle shows only thief classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Thieves').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Thieves');
+    await closeSkillsMenu(page);
 
     const classNames = await getTableClassNames(page);
     expect(classNames.length).toBeGreaterThan(0);
     for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        THIEF_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect(THIEF_CLASSES.some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
   test('Pirates toggle shows only pirate classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Pirates').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Pirates');
+    await closeSkillsMenu(page);
 
     const classNames = await getTableClassNames(page);
     expect(classNames.length).toBeGreaterThan(0);
     for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        PIRATE_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect(PIRATE_CLASSES.some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
   test('multiple toggles are additive — combining groups shows union of classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Warriors').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Warriors');
+    await closeSkillsMenu(page);
     const warriorOnly = await getTableClassNames(page);
 
-    await skillToggle(page, 'Mages').click();
+    await toggleSkillGroup(page, 'Mages');
+    await closeSkillsMenu(page);
     const warriorAndMage = await getTableClassNames(page);
 
     expect(warriorAndMage.length).toBeGreaterThan(warriorOnly.length);
-
-    // All classes should be either warrior or mage
     for (const name of warriorAndMage) {
-      const trimmed = name.trim();
-      expect(
-        [...WARRIOR_CLASSES, ...MAGE_CLASSES].some((c) => trimmed.includes(c)),
-      ).toBe(true);
+      expect([...WARRIOR_CLASSES, ...MAGE_CLASSES].some((c) => name.trim().includes(c))).toBe(true);
     }
   });
 
-  test('Main toggle excludes weapon variant classes (Hero Axe, Paladin BW)', async ({ page }) => {
+  test('Main toggle excludes weapon variant classes (Hero Axe, Hero ST, Paladin BW)', async ({ page }) => {
     const classNames = await getTableClassNames(page);
     for (const name of classNames) {
       const trimmed = name.trim();
       expect(trimmed).not.toContain('Hero (Axe)');
+      expect(trimmed).not.toContain('Hero (ST)');
       expect(trimmed).not.toContain('Paladin (BW)');
     }
   });
 
   test('Warriors toggle includes weapon variant classes', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Warriors').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Warriors');
+    await closeSkillsMenu(page);
 
     const classNames = (await getTableClassNames(page)).map((n) => n.trim());
-    // Warriors group should show all warrior skills including variants
     const hasVariant = classNames.some(
-      (n) => n.includes('Hero (Axe)') || n.includes('Paladin (BW)'),
+      (n) => n.includes('Hero (Axe)') || n.includes('Hero (ST)') || n.includes('Paladin (BW)'),
     );
     expect(hasVariant).toBe(true);
   });
 
   test('toggling a group off then on again restores the same results', async ({ page }) => {
     const table = page.getByTestId('ranking-table');
-    const dpsBefore = await table.locator('tbody tr td:nth-child(5)').allTextContents();
+    const dpsBefore = await table.locator('tbody tr td:nth-child(4)').allTextContents();
 
-    // Toggle Main off then back on
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Main').click();
+    await toggleSkillGroup(page, 'Main');
+    await toggleSkillGroup(page, 'Main');
+    await closeSkillsMenu(page);
 
-    const dpsAfter = await table.locator('tbody tr td:nth-child(5)').allTextContents();
-    expect(dpsAfter).toEqual(dpsBefore);
-  });
-
-  test('skill toggles interact correctly with tier filter', async ({ page }) => {
-    // Activate Warriors only
-    await skillToggle(page, 'Main').click();
-    await skillToggle(page, 'Warriors').click();
-
-    // Switch to High tier
-    await page.getByRole('button', { name: 'High' }).click();
-
-    const table = page.getByTestId('ranking-table');
-    const tiers = await table.locator('tbody tr td:nth-child(4)').allTextContents();
-    for (const tier of tiers) {
-      expect(tier).toBe('High');
-    }
-
-    const classNames = await getTableClassNames(page);
-    for (const name of classNames) {
-      const trimmed = name.trim();
-      expect(
-        WARRIOR_CLASSES.some((c) => trimmed.includes(c)),
-      ).toBe(true);
-    }
+    await expect(table.locator('tbody tr td:nth-child(4)')).toHaveText(dpsBefore);
   });
 
   test('deselecting all toggles shows empty chart', async ({ page }) => {
-    await skillToggle(page, 'Main').click();
+    await toggleSkillGroup(page, 'Main');
+    await closeSkillsMenu(page);
 
-    // Both chart areas should show "No data" text
-    const noDataMessages = page.getByText('No data');
-    await expect(noDataMessages.first()).toBeVisible();
+    await expect(page.getByText('No data').first()).toBeVisible();
   });
 
   test('rapidly toggling groups does not crash the app', async ({ page }) => {
-    // Rapidly toggle multiple groups on and off
+    await openSkillsMenu(page);
     for (const label of SKILL_GROUP_LABELS) {
-      await skillToggle(page, label).click();
+      await groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true }).click();
     }
-    // All on now — toggle them all off
     for (const label of SKILL_GROUP_LABELS) {
-      await skillToggle(page, label).click();
+      await groupMenu(page).getByRole('menuitemcheckbox', { name: label, exact: true }).click();
     }
+    await closeSkillsMenu(page);
 
-    // Page should still be functional
     const table = page.getByTestId('ranking-table');
     await expect(table.locator('tbody tr td')).toContainText('No results');
 
-    // Re-enable Main
-    await skillToggle(page, 'Main').click();
-    const rowCount = await table.locator('tbody tr').count();
-    expect(rowCount).toBeGreaterThan(0);
+    await toggleSkillGroup(page, 'Main');
+    await closeSkillsMenu(page);
+    expect(await table.locator('tbody tr').count()).toBeGreaterThan(0);
   });
 });
