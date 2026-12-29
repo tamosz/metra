@@ -1,8 +1,16 @@
-import { calculateBuildDps, type SkillDpsRow } from './build-dps.js';
+import { calculateSkillDps } from './dps.js';
+import {
+  calculateDodgeChance,
+  calculateKnockbackProbability,
+  calculateKnockbackUptime,
+  computeAvoidability,
+  getKnockbackRecovery,
+} from './knockback.js';
 import type {
   CharacterBuild,
   ClassSkillData,
   GameData,
+  SkillEntry,
 } from './types.js';
 
 export interface PartyMember {
@@ -17,6 +25,13 @@ export interface Party {
 export interface PartyBuffState {
   sharpEyes: boolean;
   speedInfusion: boolean;
+}
+
+export interface PartySimulationOptions {
+  elementModifiers?: Record<string, number>;
+  targetCount?: number;
+  kbConfig?: { bossAttackInterval: number; bossAccuracy: number };
+  capEnabled?: boolean;
 }
 
 export interface PartyMemberResult {
@@ -66,42 +81,153 @@ function pickBestCandidate(candidates: CandidateSkill[]): CandidateSkill | null 
   return pool.reduce((best, row) => (row.dps > best.dps ? row : best));
 }
 
+function computeTargetFactor(effectiveTargets: number, bounceDecay?: number): number {
+  if (bounceDecay != null && bounceDecay > 0 && bounceDecay < 1) {
+    const clamped = Math.max(0.01, bounceDecay);
+    return (1 - clamped ** effectiveTargets) / (1 - clamped);
+  }
+  return effectiveTargets;
+}
+
+function resolveElementModifier(
+  skill: SkillEntry,
+  elementModifiers?: Record<string, number>,
+): { modifier: number; selectedElement?: string } {
+  if (!elementModifiers) return { modifier: 1 };
+  if (skill.element) {
+    return { modifier: elementModifiers[skill.element] ?? 1 };
+  }
+  if (skill.elementOptions) {
+    let bestMod = 1;
+    let selectedElement: string | undefined;
+    for (const element of skill.elementOptions) {
+      const mod = elementModifiers[element] ?? 1;
+      if (mod > bestMod) {
+        bestMod = mod;
+        selectedElement = element;
+      }
+    }
+    return { modifier: bestMod, selectedElement };
+  }
+  return { modifier: 1 };
+}
+
 function buildCandidates(
-  skills: SkillDpsRow[],
-  aggregated: SkillDpsRow[],
+  build: CharacterBuild,
   classData: ClassSkillData,
+  gameData: GameData,
+  options?: PartySimulationOptions,
 ): CandidateSkill[] {
-  const skillByName = new Map(classData.skills.map((s) => [s.name, s]));
-  const hiddenGroups = new Set<string>();
-  const headlineGroups = new Set<string>();
+  const kbConfig = options?.kbConfig;
+  const kbActive = kbConfig != null && kbConfig.bossAttackInterval > 0;
+  let kbProbability = 0;
+
+  if (kbActive) {
+    const isThief = (classData.shadowShifterRate ?? 0) > 0;
+    const avoidability = computeAvoidability(build, gameData.mwData, build.equipmentAvoid ?? 0);
+    const dodgeChance = calculateDodgeChance(
+      avoidability,
+      kbConfig.bossAccuracy,
+      isThief ? { minDodge: 0.05, maxDodge: 0.95 } : undefined,
+    );
+    kbProbability = calculateKnockbackProbability(
+      dodgeChance,
+      classData.stanceRate ?? 0,
+      classData.shadowShifterRate ?? 0,
+    );
+  }
+
+  const useUncapped = options?.capEnabled === false;
+  const targetCount = options?.targetCount ?? 1;
+
+  const skillDpsByName = new Map<string, number>();
+  const visibleEntries: { skill: SkillEntry; skillName: string; dps: number }[] = [];
 
   for (const skill of classData.skills) {
-    if (skill.comboGroup) {
-      if (skill.hidden) hiddenGroups.add(skill.comboGroup);
-      if (skill.headline !== false) headlineGroups.add(skill.comboGroup);
+    const { modifier: elementModifier, selectedElement } = resolveElementModifier(
+      skill,
+      options?.elementModifiers,
+    );
+    const dpsResult = calculateSkillDps(build, classData, skill, gameData, elementModifier);
+    let dps = useUncapped ? dpsResult.uncappedDps : dpsResult.dps;
+
+    if (targetCount > 1) {
+      const effectiveTargets = Math.min(skill.maxTargets ?? 1, targetCount);
+      if (effectiveTargets > 1) {
+        dps *= computeTargetFactor(effectiveTargets, skill.bounceDecay);
+      }
+    }
+
+    if (kbActive) {
+      const recoveryTime = getKnockbackRecovery(skill, dpsResult.attackTime);
+      dps *= calculateKnockbackUptime(kbProbability, kbConfig.bossAttackInterval, recoveryTime);
+    }
+
+    const resolvedName =
+      selectedElement && skill.nameTemplate
+        ? skill.nameTemplate.replace('{element}', selectedElement)
+        : skill.name;
+
+    skillDpsByName.set(skill.name, dps);
+    if (!skill.hidden) {
+      visibleEntries.push({ skill, skillName: resolvedName, dps });
     }
   }
 
-  const candidates: CandidateSkill[] = aggregated.map((row) => {
-    if (row.comboGroup) {
-      return {
-        skillName: row.skillName,
-        dps: row.dps,
-        isHidden: hiddenGroups.has(row.comboGroup),
-        isHeadline: headlineGroups.has(row.comboGroup),
-      };
+  // Resolve element variant groups: highest-DPS variant survives as headline
+  const afterVariants: { skill: SkillEntry; skillName: string; dps: number; forcedHeadline?: boolean }[] = [];
+  const variantGroups = new Map<string, { skill: SkillEntry; skillName: string; dps: number }[]>();
+  for (const entry of visibleEntries) {
+    const group = entry.skill.elementVariantGroup;
+    if (group) {
+      const list = variantGroups.get(group);
+      if (list) list.push(entry);
+      else variantGroups.set(group, [entry]);
+    } else {
+      afterVariants.push(entry);
     }
-    const meta = skillByName.get(row.skillName);
-    return {
-      skillName: row.skillName,
-      dps: row.dps,
-      isHidden: meta?.hidden === true,
-      isHeadline: meta?.headline !== false,
-    };
-  });
+  }
+  for (const entries of variantGroups.values()) {
+    const winner = entries.reduce((best, entry) => (entry.dps > best.dps ? entry : best));
+    afterVariants.push({ ...winner, forcedHeadline: true });
+  }
 
+  // Aggregate combo groups
+  const candidates: CandidateSkill[] = [];
+  const comboGroups = new Map<string, { totalDps: number; isHeadline: boolean }>();
+
+  for (const entry of afterVariants) {
+    const group = entry.skill.comboGroup;
+    const isHeadline = entry.forcedHeadline ? true : entry.skill.headline !== false;
+    if (group) {
+      const existing = comboGroups.get(group);
+      if (existing) {
+        existing.totalDps += entry.dps;
+        existing.isHeadline = existing.isHeadline || isHeadline;
+      } else {
+        comboGroups.set(group, { totalDps: entry.dps, isHeadline });
+      }
+    } else {
+      candidates.push({
+        skillName: entry.skillName,
+        dps: entry.dps,
+        isHidden: false,
+        isHeadline,
+      });
+    }
+  }
+
+  for (const [groupName, { totalDps, isHeadline }] of comboGroups) {
+    candidates.push({
+      skillName: groupName,
+      dps: totalDps,
+      isHidden: false,
+      isHeadline,
+    });
+  }
+
+  // Evaluate mixed rotations from adjusted skill DPS values
   if (classData.mixedRotations) {
-    const skillDpsByName = new Map(skills.map((s) => [s.skillName, s.dps]));
     for (const rotation of classData.mixedRotations) {
       let valid = true;
       let weightedDps = 0;
@@ -137,14 +263,14 @@ export function evaluateMemberBestSkill(
   gearTemplates: Map<string, CharacterBuild>,
   gameData: GameData,
   buffs: PartyBuffState,
+  options?: PartySimulationOptions,
 ): { skillName: string; dps: number } | null {
   const classData = classDataMap.get(className);
   const baseBuild = gearTemplates.get(className);
   if (!classData || !baseBuild) return null;
 
   const build = applyPartyBuffs(baseBuild, buffs);
-  const result = calculateBuildDps(build, classData, gameData);
-  const candidates = buildCandidates(result.skills, result.aggregated, classData);
+  const candidates = buildCandidates(build, classData, gameData, options);
   const best = pickBestCandidate(candidates);
   if (!best) return null;
 
@@ -163,6 +289,7 @@ export function simulateParty(
   classDataMap: Map<string, ClassSkillData>,
   gearTemplates: Map<string, CharacterBuild>,
   gameData: GameData,
+  options?: PartySimulationOptions,
 ): PartySimulationResult {
   const activeBuffs = resolvePartyBuffs(party.members);
   const members: PartyMemberResult[] = [];
@@ -174,6 +301,7 @@ export function simulateParty(
       gearTemplates,
       gameData,
       activeBuffs,
+      options,
     );
     const solo = evaluateMemberBestSkill(
       member.className,
@@ -181,6 +309,7 @@ export function simulateParty(
       gearTemplates,
       gameData,
       getSelfBuffs(member.className),
+      options,
     );
     members.push({
       className: member.className,
@@ -200,8 +329,9 @@ export function computeBuffAttribution(
   classDataMap: Map<string, ClassSkillData>,
   gearTemplates: Map<string, CharacterBuild>,
   gameData: GameData,
+  options?: PartySimulationOptions,
 ): PartySimulationResult {
-  const fullResult = simulateParty(party, classDataMap, gearTemplates, gameData);
+  const fullResult = simulateParty(party, classDataMap, gearTemplates, gameData, options);
 
   // Buff attribution: for each member, simulate without them and measure total DPS loss
   for (let i = 0; i < party.members.length; i++) {
@@ -211,6 +341,7 @@ export function computeBuffAttribution(
       classDataMap,
       gearTemplates,
       gameData,
+      options,
     );
     const dpsLoss = fullResult.totalDps - withoutResult.totalDps;
     fullResult.members[i].buffContribution = Math.max(0, dpsLoss - fullResult.members[i].dps);

@@ -400,3 +400,115 @@ describe('computeBuffAttribution', () => {
   });
 
 });
+
+// ── PartySimulationOptions ───────────────────────────────────────────────────
+
+describe('simulateParty options', () => {
+  it('applies elementModifiers and picks winning elementVariantGroup', () => {
+    const paladinData = makeClassData({
+      className: 'Paladin',
+      skills: [
+        {
+          name: 'Blast (Holy)',
+          elementVariantGroup: 'Blast',
+          basePower: 580,
+          multiplier: 1.4,
+          hitCount: 1,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          element: 'Holy',
+        },
+        {
+          name: 'Blast (F/I/L)',
+          nameTemplate: 'Blast ({element})',
+          elementVariantGroup: 'Blast',
+          basePower: 580,
+          multiplier: 1.3,
+          hitCount: 1,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          elementOptions: ['Fire', 'Ice', 'Lightning'],
+          headline: false,
+        },
+      ],
+    });
+    const classDataMap = new Map([['paladin', paladinData]]);
+    const gearTemplates = new Map([['paladin', makeBuild({ className: 'Paladin' })]]);
+    const party: Party = { name: 'elem', members: [{ className: 'paladin' }] };
+
+    const neutral = simulateParty(party, classDataMap, gearTemplates, gameData);
+    expect(neutral.members[0].skillName).toBe('Blast (Holy)');
+
+    const fireWeak = simulateParty(party, classDataMap, gearTemplates, gameData, {
+      elementModifiers: { Fire: 1.5 },
+    });
+    expect(fireWeak.members[0].skillName).toBe('Blast (Fire)');
+    expect(fireWeak.totalDps).toBeGreaterThan(neutral.totalDps);
+  });
+
+  it('scales AoE skills with targetCount', () => {
+    const heroData = makeClassData({
+      skills: [
+        {
+          name: 'Brandish',
+          basePower: 260,
+          multiplier: 1,
+          hitCount: 2,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          maxTargets: 3,
+        },
+      ],
+    });
+    const classDataMap = new Map([['hero', heroData]]);
+    const gearTemplates = new Map([['hero', makeBuild()]]);
+    const party: Party = { name: 'aoe', members: [{ className: 'hero' }] };
+
+    const single = simulateParty(party, classDataMap, gearTemplates, gameData, { targetCount: 1 });
+    const multi = simulateParty(party, classDataMap, gearTemplates, gameData, { targetCount: 5 });
+    expect(multi.totalDps).toBeCloseTo(single.totalDps * 3, 5);
+  });
+
+  it('reduces DPS under kbConfig more for classes without Stance', () => {
+    const warriorData = makeClassData({ className: 'Hero', stanceRate: 0.9 });
+    const mageData = makeClassData({ className: 'Bishop', stanceRate: 0 });
+    const classDataMap = new Map([
+      ['hero', warriorData],
+      ['bishop', mageData],
+    ]);
+    const gearTemplates = new Map([
+      ['hero', makeBuild()],
+      ['bishop', makeBuild({ className: 'Bishop' })],
+    ]);
+    const kbConfig = { bossAttackInterval: 1.5, bossAccuracy: 250 };
+
+    const baseHero = simulateParty({ name: 'h', members: [{ className: 'hero' }] }, classDataMap, gearTemplates, gameData);
+    const kbHero = simulateParty({ name: 'h', members: [{ className: 'hero' }] }, classDataMap, gearTemplates, gameData, { kbConfig });
+    const baseBishop = simulateParty({ name: 'b', members: [{ className: 'bishop' }] }, classDataMap, gearTemplates, gameData);
+    const kbBishop = simulateParty({ name: 'b', members: [{ className: 'bishop' }] }, classDataMap, gearTemplates, gameData, { kbConfig });
+
+    expect(kbHero.totalDps / baseHero.totalDps).toBeGreaterThan(kbBishop.totalDps / baseBishop.totalDps);
+  });
+
+  it('uses uncapped DPS when capEnabled is false', () => {
+    const highPowerData = makeClassData({
+      skills: [
+        {
+          name: 'Nuke',
+          basePower: 2000,
+          multiplier: 2,
+          hitCount: 1,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+        },
+      ],
+    });
+    const classDataMap = new Map([['hero', highPowerData]]);
+    const gearTemplates = new Map([['hero', makeBuild({ totalWeaponAttack: 400 })]]);
+    const party: Party = { name: 'cap', members: [{ className: 'hero' }] };
+
+    const capped = simulateParty(party, classDataMap, gearTemplates, gameData, { capEnabled: true });
+    const uncapped = simulateParty(party, classDataMap, gearTemplates, gameData, { capEnabled: false });
+    expect(uncapped.totalDps).toBeGreaterThan(capped.totalDps);
+  });
+});

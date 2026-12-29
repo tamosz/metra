@@ -1,6 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import type { PartySimulationOptions } from '@metra/engine';
 import { usePartySimulation } from '../hooks/usePartySimulation.js';
+import { useSimulationFilters } from '../context/SimulationFiltersContext.js';
 import { getPartyFromUrl, setPartyInUrl } from '../utils/url-encoding.js';
+import { ElementToggles } from './ElementToggles.js';
+import { CapToggle } from './CapToggle.js';
+import { KbToggle } from './KbToggle.js';
+import { TargetSpinner } from './dashboard/TargetSpinner.js';
 import { PartyRoster } from './PartyRoster.js';
 import { PartyGrid } from './PartyGrid.js';
 import { PartyBuffBar } from './PartyBuffBar.js';
@@ -10,9 +16,18 @@ import { PresetSelector } from './PresetSelector.js';
 import { PartyTierList } from './PartyTierList.js';
 
 export function PartyBuilder() {
+  const { elementModifiers, kbConfig, targetCount, capEnabled } = useSimulationFilters();
   const [members, setMembers] = useState<string[]>(() => getPartyFromUrl() ?? []);
   const [selectedMemberIndex, setSelectedMemberIndex] = useState<number | null>(null);
-  const { result, presets, slotSwapOptions } = usePartySimulation(members);
+
+  const partySimOptions = useMemo<PartySimulationOptions>(() => ({
+    elementModifiers: Object.keys(elementModifiers).length > 0 ? elementModifiers : undefined,
+    targetCount: targetCount > 1 ? targetCount : undefined,
+    kbConfig,
+    capEnabled,
+  }), [elementModifiers, targetCount, kbConfig, capEnabled]);
+
+  const { result, presets, slotSwapOptions } = usePartySimulation(members, partySimOptions);
 
   const addMember = useCallback((className: string) => {
     setMembers(prev => {
@@ -54,6 +69,15 @@ export function PartyBuilder() {
         Drag classes into your party to see total DPS, buff attribution, and slot swap analysis.
       </p>
 
+      <div className="mb-4 rounded-lg border border-border-subtle bg-bg-raised/50 px-5 py-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <ElementToggles />
+          <CapToggle />
+          <KbToggle />
+          <TargetSpinner />
+        </div>
+      </div>
+
       <PresetSelector presets={presets} onSelect={setPartyMembers} />
 
       <div className="flex flex-col gap-4 md:flex-row">
@@ -88,7 +112,7 @@ export function PartyBuilder() {
         <p className="mb-4 text-sm text-text-muted">
           Best party compositions ranked by total DPS. Click a bar to see the breakdown.
         </p>
-        <PartyTierList onLoadParty={setPartyMembers} />
+        <PartyTierList onLoadParty={setPartyMembers} simOptions={partySimOptions} />
       </div>
     </div>
   );

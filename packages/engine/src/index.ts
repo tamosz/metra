@@ -76,6 +76,7 @@ export {
   type PartyMember,
   type Party,
   type PartyBuffState,
+  type PartySimulationOptions,
   type PartyMemberResult,
   type PartySimulationResult,
 } from './party.js';

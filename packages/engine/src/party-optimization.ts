@@ -5,6 +5,7 @@ import {
   SE_PROVIDERS,
   SI_PROVIDERS,
   type PartyBuffState,
+  type PartySimulationOptions,
   type PartySimulationResult,
 } from './party.js';
 
@@ -50,6 +51,7 @@ export function findOptimalParty(
   partySize: number = 6,
   constraints?: OptimizationConstraints,
   topN: number = 10,
+  options?: PartySimulationOptions,
 ): OptimizationResult {
   let availableClasses = [...classDataMap.keys()].filter((c) => gearTemplates.has(c));
 
@@ -95,7 +97,7 @@ export function findOptimalParty(
 
   for (const className of uniqueClasses) {
     const entries = BUFF_STATES.map((buffs) =>
-      evaluateMemberBestSkill(className, classDataMap, gearTemplates, gameData, buffs) ?? {
+      evaluateMemberBestSkill(className, classDataMap, gearTemplates, gameData, buffs, options) ?? {
         skillName: 'Unknown',
         dps: 0,
       },

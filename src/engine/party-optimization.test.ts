@@ -234,4 +234,33 @@ describe('findOptimalParty', () => {
     expect(result.topParties).toHaveLength(10);
     expect(elapsedMs).toBeLessThan(2000);
   });
+
+  it('forwards PartySimulationOptions consistently with simulateParty', () => {
+    const classDataMap = new Map<string, ClassSkillData>([
+      ['alpha', makeClassData('alpha', 400)],
+      ['aoe', {
+        ...makeClassData('aoe', 250),
+        skills: [{
+          name: 'Sweep',
+          basePower: 250,
+          multiplier: 1,
+          hitCount: 2,
+          speedCategory: 'Brandish',
+          weaponType: '2H Sword',
+          maxTargets: 4,
+        }],
+      }],
+    ]);
+    const gearTemplates = new Map<string, CharacterBuild>([
+      ['alpha', makeBuild('alpha')],
+      ['aoe', makeBuild('aoe')],
+    ]);
+
+    const options = { targetCount: 4 };
+    const result = findOptimalParty(classDataMap, gearTemplates, gameData, 2, undefined, 5, options);
+    expect(result.optimal.party.members.every((m) => m.className === 'aoe')).toBe(true);
+
+    const direct = simulateParty(result.optimal.party, classDataMap, gearTemplates, gameData, options);
+    expect(result.optimal.totalDps).toBeCloseTo(direct.totalDps, 6);
+  });
 });
