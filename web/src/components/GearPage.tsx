@@ -8,7 +8,6 @@ import { WeaponCardGrid, type ClassRow } from './WeaponCardGrid.js';
 
 const budget = gearBudgetJson as GearBudget;
 
-// Derive WATK segments from gear-slots.json — single source of truth
 const WATK_SLOT_COLORS: Record<string, { label: string; color: string }> = {
   glove: { label: 'Gloves', color: '#3b82f6' },
   cape: { label: 'Cape', color: '#8b5cf6' },

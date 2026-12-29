@@ -58,7 +58,6 @@ export function useAnimatedDps(
       return map;
     }
 
-    // Compute deltas
     const deltas: { key: string; current: number; previous: number; absDelta: number; pctChange: number }[] = [];
     for (const [key, dps] of currentMap) {
       const prev = prevMap.get(key);
@@ -76,7 +75,6 @@ export function useAnimatedDps(
     const totalAbsDelta = deltas.reduce((sum, d) => sum + d.absDelta, 0);
     const meanAbsDelta = totalAbsDelta / deltas.length;
 
-    // Check for uniform shift: stddev of percentage changes
     const meanPctChange = deltas.reduce((sum, d) => sum + d.pctChange, 0) / deltas.length;
     const variance = deltas.reduce((sum, d) => sum + (d.pctChange - meanPctChange) ** 2, 0) / deltas.length;
     const stddev = Math.sqrt(variance);
@@ -91,7 +89,6 @@ export function useAnimatedDps(
     return map;
   }, [currentMap, enabled, reducedMotion]);
 
-  // Update prevMap and transitionId after computing entries
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -99,7 +96,6 @@ export function useAnimatedDps(
       return;
     }
 
-    // Check if data actually changed
     const prevMap = prevMapRef.current;
     let changed = prevMap.size !== currentMap.size;
     if (!changed) {
@@ -114,7 +110,6 @@ export function useAnimatedDps(
     prevMapRef.current = currentMap;
 
     if (changed && enabled) {
-      // Debounce emphasis so rapid toggles don't flicker
       const timer = setTimeout(() => {
         setTransitionId((id) => id + 1);
       }, EMPHASIS_DEBOUNCE_MS);

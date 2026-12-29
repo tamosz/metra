@@ -3,7 +3,6 @@ import { BlockMath, InlineMath } from './Math.js';
 import { weaponData } from '../../data/bundle.js';
 import { FormulaTabs } from './FormulaTabs.js';
 
-// Group weapons by whether slash = stab
 function partitionWeapons() {
   const uniform: Array<{ names: string[]; multiplier: number }> = [];
   const split: Array<{ name: string; slash: number; stab: number }> = [];
@@ -41,13 +40,9 @@ function partitionWeapons() {
   return { uniform, split: splitGrouped };
 }
 
-// Static data — compute once at module level
 const weaponGroups = partitionWeapons();
 
-/** Check if a weapon type name matches the highlight target */
 function weaponMatches(names: string[], highlight: string): boolean {
-  // Direct match or prefix match (e.g., "2H Sword" matches "2H Sword",
-  // "Claw" doesn't appear in weapon data but "Dagger" does for Shadower)
   return names.some((n) => n === highlight || n.startsWith(highlight));
 }
 

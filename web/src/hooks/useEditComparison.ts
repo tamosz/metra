@@ -53,8 +53,6 @@ function runComparison(
 export function useEditComparison(options: EditComparisonOptions): EditComparisonData {
   const { changes, targetCount, elementModifiers, buffOverrides, kbConfig, efficiencyOverrides } = options;
 
-  // Run synchronously on first call with changes (no flash of empty state),
-  // then debounce subsequent updates to avoid jank from rapid edits.
   const hasRun = useRef(false);
   const [state, setState] = useState<EditComparisonData>(() => {
     if (changes.length > 0) {
@@ -65,7 +63,6 @@ export function useEditComparison(options: EditComparisonOptions): EditCompariso
   });
 
   useEffect(() => {
-    // Skip the first render if we already computed in useState initializer
     if (!hasRun.current && changes.length === 0) return;
     if (hasRun.current) {
       hasRun.current = false;

@@ -45,7 +45,6 @@ describe('class coverage', () => {
 describe('gear template weapon types', () => {
   it('every standard-formula build weaponType exists in weapons.json', () => {
     const validWeaponTypes = new Set(weaponData.types.map((w) => w.name));
-    // Magic and throwingStar formulas don't use weapon multipliers from weapons.json
     const exemptFormulas = new Set(['magic', 'throwingStar']);
 
     for (const [key, build] of builds) {
@@ -293,9 +292,6 @@ describe('mixed rotation skill references', () => {
 });
 
 describe('combo group speedCategory consistency', () => {
-  // Marksman Snipe + Strafe uses distinct per-skill speed categories within the
-  // rotation (Snipe Rotation vs Strafe in Snipe Rotation) because each sub-skill
-  // has a different effective cast time. This is intentional.
   const comboGroupSpeedExceptions = new Set(['Snipe + Strafe']);
 
   it('all skills in a comboGroup share the same speedCategory (unless exempted)', () => {

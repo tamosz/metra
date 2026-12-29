@@ -3,33 +3,20 @@ import {
   computeBuildFromBudget,
   resolveMageBuild,
   scaleBudget as engineScaleBudget,
-  type WeaponData,
-  type AttackSpeedData,
-  type MWData,
-  type GameData,
-  type ClassSkillData,
-  type CharacterBuild,
-  type ClassBase,
-  type GearBreakdown,
-  type GearBudget,
+  type WeaponData, type AttackSpeedData, type MWData, type GameData,
+  type ClassSkillData, type CharacterBuild, type ClassBase,
+  type GearBreakdown, type GearBudget,
 } from '@metra/engine';
-
-export type { ClassBase, GearBudget } from '@metra/engine';
-
-// Static imports — bundled at build time, no fetch latency
 import weaponsJson from '@data/weapons.json';
 import attackSpeedJson from '@data/attack-speed.json';
 import mwJson from '@data/mw.json';
 import gearBudgetJson from '@data/gear-budget.json';
 import gearSlotsJson from '@data/gear-slots.json';
 
-// Skill data
+export type { ClassBase, GearBudget } from '@metra/engine';
+
 const skillModules = import.meta.glob('@data/skills/*.json', { eager: true, import: 'default' }) as Record<string, ClassSkillData>;
-
-// Gear template class bases
 const baseModules = import.meta.glob('@data/gear-templates/*.base.json', { eager: true, import: 'default' }) as Record<string, ClassBase>;
-
-// Gear templates (exclude base files)
 const templateModules = import.meta.glob([
   '@data/gear-templates/*.json',
   '!@data/gear-templates/*.base.json',
@@ -47,18 +34,13 @@ export interface GearSlotStats {
 }
 
 export type GearSlots = Record<string, GearSlotStats>;
-
 export const gearSlots = gearSlotsJson as GearSlots;
 
 const budget = gearBudgetJson as GearBudget;
 
-export function scaleBudget(fraction: number): GearBudget {
-  return engineScaleBudget(budget, fraction);
-}
-
-export function computeBuildAtPowerLevel(base: ClassBase, fraction: number): CharacterBuild {
-  return engineComputeBuildAtPowerLevel(base, budget, mwData, fraction);
-}
+export const scaleBudget = (fraction: number): GearBudget => engineScaleBudget(budget, fraction);
+export const computeBuildAtPowerLevel = (base: ClassBase, fraction: number): CharacterBuild =>
+  engineComputeBuildAtPowerLevel(base, budget, mwData, fraction);
 
 function findBaseForClass(className: string): ClassBase | null {
   for (const [path, base] of Object.entries(baseModules)) {
@@ -69,9 +51,7 @@ function findBaseForClass(className: string): ClassBase | null {
 }
 
 function findTemplateModule(templateKey: string): Record<string, unknown> | null {
-  const entry = Object.entries(templateModules).find(
-    ([path]) => path.endsWith(`/${templateKey}.json`)
-  );
+  const entry = Object.entries(templateModules).find(([path]) => path.endsWith(`/${templateKey}.json`));
   return entry ? entry[1] : null;
 }
 
@@ -90,11 +70,6 @@ export interface DiscoveryResult {
   builds: Map<string, CharacterBuild>;
 }
 
-/**
- * Discover classes from bundled JSON data.
- * Physical classes: compute build from base + gear budget.
- * Mage classes: resolve the perfect-tier template via shared @metra/engine resolver.
- */
 export function discoverClasses(): DiscoveryResult {
   const classDataMap = new Map<string, ClassSkillData>();
   const builds = new Map<string, CharacterBuild>();
@@ -104,14 +79,13 @@ export function discoverClasses(): DiscoveryResult {
     const match = path.match(/\/([^/]+)\.json$/);
     if (!match) continue;
     const name = match[1];
-    const classData: ClassSkillData = {
+    classDataMap.set(name, {
       ...data,
       sharpEyesCritRate: data.sharpEyesCritRate ?? 0.15,
       sharpEyesCritDamageBonus: data.sharpEyesCritDamageBonus ?? 140,
       seCritFormula: data.seCritFormula ?? 'addBeforeMultiply',
       damageFormula: data.damageFormula ?? 'standard',
-    };
-    classDataMap.set(name, classData);
+    });
 
     const base = findBaseForClass(name);
     if (!base) continue;
@@ -121,20 +95,15 @@ export function discoverClasses(): DiscoveryResult {
       classNames.push(name);
     } else {
       const raw = findTemplateModule(`${name}-perfect`);
-      if (raw) {
-        let sharedBreakdown: GearBreakdown | undefined;
-        if (typeof raw.sharedGear === 'string') {
-          const sharedModule = findTemplateModule(raw.sharedGear as string);
-          if (!sharedModule) {
-            console.warn(`Shared gear file "${raw.sharedGear}" not found for ${name}`);
-          } else {
-            sharedBreakdown = sharedModule as GearBreakdown;
-          }
-        }
-
-        builds.set(name, resolveMageBuild(base, raw, sharedBreakdown, mwData));
-        classNames.push(name);
+      if (!raw) continue;
+      let sharedBreakdown: GearBreakdown | undefined;
+      if (typeof raw.sharedGear === 'string') {
+        const sharedModule = findTemplateModule(raw.sharedGear);
+        if (!sharedModule) console.warn(`Shared gear file "${raw.sharedGear}" not found for ${name}`);
+        else sharedBreakdown = sharedModule as GearBreakdown;
       }
+      builds.set(name, resolveMageBuild(base, raw, sharedBreakdown, mwData));
+      classNames.push(name);
     }
   }
 
@@ -143,7 +112,4 @@ export function discoverClasses(): DiscoveryResult {
 
 export const discoveredData = discoverClasses();
 export const allClassBases = getAllClassBases();
-
-export function getClassDisplayName(slug: string): string {
-  return discoveredData.classDataMap.get(slug)?.className ?? slug;
-}
+export const getClassDisplayName = (slug: string): string => discoveredData.classDataMap.get(slug)?.className ?? slug;

@@ -60,12 +60,10 @@ describe('calculateBuildDps', () => {
     const comboSkills = result.skills.filter((r) => r.comboGroup);
     expect(comboSkills.length).toBeGreaterThan(0);
 
-    // Check that aggregated has the combo group name
     const comboGroup = comboSkills[0].comboGroup!;
     const aggregated = result.aggregated.find((r) => r.skillName === comboGroup);
     expect(aggregated).toBeDefined();
 
-    // Sum of individual combo skill DPS should equal aggregated
     const expectedDps = comboSkills
       .filter((r) => r.comboGroup === comboGroup)
       .reduce((sum, r) => sum + r.dps, 0);
@@ -85,7 +83,6 @@ describe('calculateBuildDps', () => {
   it('supports element modifier', () => {
     const normal = calculateBuildDps(heroHigh, heroData, gameData);
     const withElement = calculateBuildDps(heroHigh, heroData, gameData, 1.5);
-    // Element modifier changes the damage cap calculation, so DPS may differ
     expect(withElement.aggregated.length).toBe(normal.aggregated.length);
     for (const row of withElement.aggregated) {
       expect(row.dps).toBeGreaterThan(0);

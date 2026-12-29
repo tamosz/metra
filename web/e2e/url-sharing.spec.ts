@@ -6,7 +6,6 @@ test.describe('url sharing', () => {
     const hash = encodeProposalHash(BRANDISH_BUFF);
     await page.goto('/' + hash);
 
-    // Should stay on dashboard with edit mode active
     await expect(page.getByTestId('ranking-table')).toBeVisible();
   });
 
@@ -17,7 +16,6 @@ test.describe('url sharing', () => {
 
   test('navigating to /#p=INVALID does not crash', async ({ page }) => {
     await page.goto('/#p=INVALID');
-    // App should still load — shows dashboard since invalid hash is ignored
     await expect(page.getByTestId('ranking-table')).toBeVisible();
   });
 });

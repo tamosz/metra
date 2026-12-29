@@ -215,7 +215,6 @@ describe('renderBaselineBBCode', () => {
     expect(bbcode).toContain('[b]Buffed[/b]');
     expect(bbcode).toContain('[code]');
     expect(bbcode).toContain('300,000');
-    // Hero should be rank 1 (higher DPS)
     const heroLine = bbcode.split('\n').find((l) => l.includes('Hero'));
     expect(heroLine).toMatch(/^\s*1/);
   });

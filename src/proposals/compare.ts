@@ -1,14 +1,8 @@
-import type {
-  ClassSkillData,
-  GameData,
-} from '@metra/engine';
+import type { ClassSkillData, GameData } from '@metra/engine';
 import { applyProposal } from './apply.js';
 import { runSimulation, type SimulationConfig, type GearTemplateMap } from './simulate.js';
 import type { Proposal, ComparisonResult, DeltaEntry, ScenarioResult } from './types.js';
 
-/**
- * Compare before/after DPS for a proposal across all configured scenarios.
- */
 export function compareProposal(
   proposal: Proposal,
   config: SimulationConfig,
@@ -16,55 +10,21 @@ export function compareProposal(
   gearTemplates: GearTemplateMap,
   gameData: GameData,
 ): ComparisonResult {
-  // Run "before" simulation
-  const before = runSimulation(
-    config,
-    classDataMap,
-    gearTemplates,
-    gameData,
-  );
-
-  // Apply proposal and run "after" simulation
+  const before = runSimulation(config, classDataMap, gearTemplates, gameData);
   const modifiedClassData = applyProposal(classDataMap, proposal);
-  const after = runSimulation(
-    config,
-    modifiedClassData,
-    gearTemplates,
-    gameData,
-  );
-
-  // Compute deltas
-  const deltas = computeDeltas(before, after);
-
-  return { proposal, before, after, deltas };
+  const after = runSimulation(config, modifiedClassData, gearTemplates, gameData);
+  return { proposal, before, after, deltas: computeDeltas(before, after) };
 }
 
-/** Null-byte separated composite key — uniquely identifies a result across scenario/class/skill.
- *  Uses comparisonKey (from elementVariantGroup) when available so the key stays stable
- *  even when a different variant wins before vs after a proposal. */
 function scenarioKey(r: ScenarioResult): string {
-  const effectiveSkillName = r.comparisonKey ?? r.skillName;
-  return `${r.scenario}\0${r.className}\0${effectiveSkillName}`;
+  return `${r.scenario}\0${r.className}\0${r.comparisonKey ?? r.skillName}`;
 }
 
-export function computeDeltas(
-  before: ScenarioResult[],
-  after: ScenarioResult[]
-): DeltaEntry[] {
-  const afterMap = new Map<string, ScenarioResult>();
-  for (const r of after) {
-    afterMap.set(scenarioKey(r), r);
-  }
-
-  const beforeMap = new Map<string, ScenarioResult>();
-  for (const r of before) {
-    beforeMap.set(scenarioKey(r), r);
-  }
-
-  // Compute ranks per scenario group
+export function computeDeltas(before: ScenarioResult[], after: ScenarioResult[]): DeltaEntry[] {
+  const afterMap = new Map(after.map((r) => [scenarioKey(r), r]));
+  const beforeMap = new Map(before.map((r) => [scenarioKey(r), r]));
   const beforeRanks = computeRanks(before);
   const afterRanks = computeRanks(after);
-
   const deltas: DeltaEntry[] = [];
 
   for (const b of before) {
@@ -73,12 +33,9 @@ export function computeDeltas(
     const beforeDps = b.dps.dps;
     const afterDps = a ? a.dps.dps : beforeDps;
     const change = afterDps - beforeDps;
-    const changePercent = beforeDps === 0 ? 0 : (change / beforeDps) * 100;
     const uncappedBefore = b.dps.uncappedDps;
     const uncappedAfter = a ? a.dps.uncappedDps : uncappedBefore;
     const uncappedChange = uncappedAfter - uncappedBefore;
-    const uncappedChangePercent = uncappedBefore === 0 ? 0 : (uncappedChange / uncappedBefore) * 100;
-
     deltas.push({
       className: b.className,
       skillName: b.skillName,
@@ -86,11 +43,11 @@ export function computeDeltas(
       before: beforeDps,
       after: afterDps,
       change,
-      changePercent,
+      changePercent: beforeDps === 0 ? 0 : (change / beforeDps) * 100,
       uncappedBefore,
       uncappedAfter,
       uncappedChange,
-      uncappedChangePercent,
+      uncappedChangePercent: uncappedBefore === 0 ? 0 : (uncappedChange / uncappedBefore) * 100,
       rankBefore: beforeRanks.get(key),
       rankAfter: afterRanks.get(key),
     });
@@ -99,21 +56,17 @@ export function computeDeltas(
   for (const a of after) {
     const key = scenarioKey(a);
     if (beforeMap.has(key)) continue;
-
-    const afterDps = a.dps.dps;
-    const uncappedAfter = a.dps.uncappedDps;
-
     deltas.push({
       className: a.className,
       skillName: a.skillName,
       scenario: a.scenario,
       before: 0,
-      after: afterDps,
-      change: afterDps,
+      after: a.dps.dps,
+      change: a.dps.dps,
       changePercent: 0,
       uncappedBefore: 0,
-      uncappedAfter,
-      uncappedChange: uncappedAfter,
+      uncappedAfter: a.dps.uncappedDps,
+      uncappedChange: a.dps.uncappedDps,
       uncappedChangePercent: 0,
       rankBefore: undefined,
       rankAfter: afterRanks.get(key),
@@ -123,30 +76,17 @@ export function computeDeltas(
   return deltas;
 }
 
-/**
- * Compute DPS rank per scenario group.
- * Returns a map of scenarioKey → rank (1-based, highest DPS = rank 1).
- */
 function computeRanks(results: ScenarioResult[]): Map<string, number> {
-  // Group by scenario
   const groups = new Map<string, ScenarioResult[]>();
   for (const r of results) {
-    const groupKey = r.scenario;
-    const group = groups.get(groupKey);
-    if (group) {
-      group.push(r);
-    } else {
-      groups.set(groupKey, [r]);
-    }
+    const group = groups.get(r.scenario);
+    if (group) group.push(r);
+    else groups.set(r.scenario, [r]);
   }
-
   const ranks = new Map<string, number>();
   for (const group of groups.values()) {
     const sorted = [...group].sort((a, b) => b.dps.dps - a.dps.dps);
-    for (let i = 0; i < sorted.length; i++) {
-      ranks.set(scenarioKey(sorted[i]), i + 1);
-    }
+    for (let i = 0; i < sorted.length; i++) ranks.set(scenarioKey(sorted[i]), i + 1);
   }
-
   return ranks;
 }

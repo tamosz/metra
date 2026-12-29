@@ -1,8 +1,3 @@
-/**
- * Validates all JSON data files in data/ against expected schemas and
- * cross-references. Run: npm run validate-data
- */
-
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 

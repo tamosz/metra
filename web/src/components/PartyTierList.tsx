@@ -81,7 +81,6 @@ function StackedBar({
   );
 }
 
-/** Virtualized list of compact bars for "show all" mode. */
 function VirtualizedBars({
   parties,
   maxDps,
@@ -221,7 +220,6 @@ export function PartyTierList({ onLoadParty, simOptions }: PartyTierListProps) {
 
   return (
     <div>
-      {/* Controls */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="text-[11px] uppercase tracking-widest text-text-dim">Diversity</span>
         <div className="flex gap-1">
@@ -267,7 +265,6 @@ export function PartyTierList({ onLoadParty, simOptions }: PartyTierListProps) {
         </div>
       </div>
 
-      {/* Bar chart */}
       {showAll ? (
         <VirtualizedBars
           parties={topParties}

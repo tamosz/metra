@@ -26,10 +26,8 @@ describe('BuffToggles', () => {
   it('toggles buff off on click', () => {
     renderWithContext();
     const seButton = screen.getByText('SE');
-    // Initially ON (green style)
     expect(seButton.className).toContain('emerald');
     act(() => { fireEvent.click(seButton); });
-    // Now OFF (red style)
     expect(seButton.className).toContain('red');
   });
 

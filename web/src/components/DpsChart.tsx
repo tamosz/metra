@@ -19,9 +19,6 @@ import { type BuffBreakdownMap, breakdownKey } from '../hooks/useBuffBreakdown.j
 import { TRANSITION_DURATION_MS, type AnimatedDpsResult } from '../hooks/useAnimatedDps.js';
 import { formatDps } from '../utils/format.js';
 
-// Custom bar shape that overlays a ghost bar showing the baseline DPS when an edit change is active.
-// Recharts renders multiple <Bar> components side-by-side (grouped), so we use a single Bar with a
-// custom shape to draw both the ghost (baseline width) and the actual bar on the same row.
 function GhostBarShape(props: unknown) {
   const { x, y, width, height, fill, fillOpacity, baselineDps, dps } = props as {
     x: number; y: number; width: number; height: number;
@@ -31,7 +28,6 @@ function GhostBarShape(props: unknown) {
   if (baselineDps === undefined || baselineDps === dps || dps === 0) {
     return <rect x={x} y={y} width={width} height={height} rx={3} fill={fill} fillOpacity={fillOpacity} />;
   }
-  // Ghost width = baseline / dps * actual width
   const ghostWidth = (baselineDps / dps) * width;
   return (
     <g>
@@ -150,7 +146,6 @@ export function DpsChart({ data, editComparison, breakdownMap, animation }: DpsC
     };
   }).sort((a, b) => b.dps - a.dps), [data, capEnabled, deltaMap, breakdownMap, animation]);
 
-  // Compute interpolatedDps outside useMemo so forceRender triggers recalculation
   const chartData = baseChartData.map((d) => ({
     ...d,
     interpolatedDps: interpolatedRef.current.get(d.uid) ?? d.dps,

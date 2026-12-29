@@ -118,7 +118,6 @@ export function main() {
     return;
   }
 
-  // Load game data
   const gameData = {
     weaponData: loadWeapons(),
     attackSpeedData: loadAttackSpeed(),
@@ -154,7 +153,6 @@ export function main() {
   };
 
   if (!proposalPath) {
-    // Baseline mode: show DPS rankings for all classes
     const results = runSimulation(
       config,
       classDataMap,
@@ -172,7 +170,6 @@ export function main() {
     const report = renderBaselineReport(displayResults, { showCapLoss: !uncapped });
     console.log(report);
 
-    // ASCII chart for the first scenario
     const firstScenario = displayResults[0]?.scenario;
     const firstScenarioResults = displayResults.filter((r) => r.scenario === firstScenario);
     if (firstScenarioResults.length > 0) {
@@ -191,7 +188,6 @@ export function main() {
     return;
   }
 
-  // Proposal mode: compare before/after
   const proposal = loadProposal(proposalPath);
 
   const result = compareProposal(

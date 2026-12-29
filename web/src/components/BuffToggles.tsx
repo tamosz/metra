@@ -42,7 +42,6 @@ export function BuffToggles({ visibleClassNames }: BuffTogglesProps) {
     onChange(updated);
   };
 
-  // Clean up overrides for class-specific buffs whose class is no longer visible
   useEffect(() => {
     if (!visibleClassNames) return;
     let needsUpdate = false;

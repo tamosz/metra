@@ -90,11 +90,7 @@ let classDataMap: Map<string, ClassSkillData>;
 let gearTemplates: GearTemplateMap;
 
 beforeAll(() => {
-  gameData = {
-    weaponData: loadWeapons(),
-    attackSpeedData: loadAttackSpeed(),
-    mwData: loadMW(),
-  };
+  gameData = { weaponData: loadWeapons(), attackSpeedData: loadAttackSpeed(), mwData: loadMW() };
 
   classDataMap = new Map([
     ['hero', loadClassSkills('Hero')],
@@ -119,14 +115,9 @@ beforeAll(() => {
 
 describe('runSimulation basics', () => {
   it('defaults to single Buffed scenario when scenarios omitted', () => {
-    const config: SimulationConfig = {
-      classes: ['hero'],
-    };
+    const config: SimulationConfig = { classes: ['hero'] };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     expect(results.length).toBeGreaterThan(0);
     for (const r of results) {
@@ -140,10 +131,7 @@ describe('runSimulation basics', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const heroSkillCount = classDataMap.get('hero')!.skills.length;
     expect(results.length).toBe(heroSkillCount);
@@ -155,10 +143,7 @@ describe('runSimulation basics', () => {
       scenarios: [{ name: 'Buffed' }, { name: 'Bossing (50% PDR)', pdr: 0.5 }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const heroSkillCount = classDataMap.get('hero')!.skills.length;
     expect(results.length).toBe(heroSkillCount * 2); // skills × scenarios
@@ -170,10 +155,7 @@ describe('runSimulation basics', () => {
       scenarios: [{ name: 'Buffed' }, { name: 'Test' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     for (const r of results) {
       expect(r.className).toBe('Hero');
@@ -185,29 +167,19 @@ describe('runSimulation basics', () => {
 
 describe('runSimulation error handling', () => {
   it('throws for missing class in classDataMap', () => {
-    const config: SimulationConfig = {
-      classes: ['nonexistent'],
-    };
+    const config: SimulationConfig = { classes: ['nonexistent'] };
 
     expect(() =>
-      runSimulation(
-        config, classDataMap, gearTemplates,
-        gameData
-      )
+      runSimulation(config, classDataMap, gearTemplates, gameData)
     ).toThrow(/Class "nonexistent" not found/);
   });
 
   it('throws for missing build in gearTemplates', () => {
-    const config: SimulationConfig = {
-      classes: ['hero'],
-    };
+    const config: SimulationConfig = { classes: ['hero'] };
     const emptyTemplates: GearTemplateMap = new Map();
 
     expect(() =>
-      runSimulation(
-        config, classDataMap, emptyTemplates,
-        gameData
-      )
+      runSimulation(config, classDataMap, emptyTemplates, gameData)
     ).toThrow(/Build for "hero" not found/);
   });
 });
@@ -220,21 +192,12 @@ describe('runSimulation scenario overrides', () => {
         { name: 'Buffed' },
         {
           name: 'No Buffs',
-          overrides: {
-            sharpEyes: false,
-            echoActive: false,
-            speedInfusion: false,
-            mwLevel: 0,
-            attackPotion: 0,
-          },
+          overrides: { sharpEyes: false, echoActive: false, speedInfusion: false, mwLevel: 0, attackPotion: 0 },
         },
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(
       r => r.skillName === 'Brandish (Sword)' && r.scenario === 'Buffed'
@@ -244,7 +207,6 @@ describe('runSimulation scenario overrides', () => {
     )!;
 
     expect(buffed.dps.dps).toBeGreaterThan(noBuffs.dps.dps);
-    // No Buffs should be at least 20% lower
     expect(noBuffs.dps.dps).toBeLessThan(buffed.dps.dps * 0.8);
   });
 
@@ -257,10 +219,7 @@ describe('runSimulation scenario overrides', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(
       r => r.skillName === 'Brandish (Sword)' && r.scenario === 'Buffed'
@@ -286,10 +245,7 @@ describe('runSimulation scenario overrides', () => {
       }],
     };
 
-    runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buildAfter = gearTemplates.get('hero')!;
     expect(buildAfter.attackPotion).toBe(originalPotion);
@@ -307,10 +263,7 @@ describe('runSimulation PDR', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(
       r => r.skillName === 'Brandish (Sword)' && r.scenario === 'Buffed'
@@ -331,10 +284,7 @@ describe('runSimulation PDR', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(
       r => r.skillName === 'Brandish (Sword)' && r.scenario === 'Buffed'
@@ -352,10 +302,7 @@ describe('runSimulation PDR', () => {
       scenarios: [{ name: 'Full PDR', pdr: 1 }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     for (const r of results) {
       expect(r.dps.dps).toBe(0);
@@ -373,19 +320,11 @@ describe('elementModifiers', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    const buffed = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Buffed'
-    )!;
-    const holy = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Holy Advantage'
-    )!;
+    const buffed = results.find(r => r.className === 'Paladin' && r.scenario === 'Buffed')!;
+    const holy = results.find(r => r.className === 'Paladin' && r.scenario === 'Holy Advantage')!;
 
-    // Both should be Holy Blast (wins in both scenarios: 1.4 > 1.3, 2.1 > 1.3)
     expect(buffed.skillName).toBe('Blast (Holy, Sword)');
     expect(holy.skillName).toBe('Blast (Holy, Sword)');
     expect(holy.dps.dps).toBeGreaterThan(buffed.dps.dps);
@@ -403,12 +342,8 @@ describe('elementModifiers', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    // With only Holy boosted, Holy Blast still wins (1.4 * 1.5 = 2.1 > 1.3)
     const paladinBuffed = results.filter(r => r.className === 'Paladin' && r.scenario === 'Buffed');
     const paladinHoly = results.filter(r => r.className === 'Paladin' && r.scenario === 'Holy Advantage');
     expect(paladinBuffed).toHaveLength(1);
@@ -426,17 +361,10 @@ describe('elementModifiers', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    const holyOnly = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Holy Only'
-    )!;
-    const undead = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Undead Boss'
-    )!;
+    const holyOnly = results.find(r => r.className === 'Paladin' && r.scenario === 'Holy Only')!;
+    const undead = results.find(r => r.className === 'Paladin' && r.scenario === 'Undead Boss')!;
 
     expect(undead.dps.dps).toBeCloseTo(holyOnly.dps.dps * 0.5, 0);
   });
@@ -450,23 +378,12 @@ describe('elementModifiers', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    const buffed = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Buffed'
-    )!;
-    const resist = results.find(
-      r => r.className === 'Paladin' && r.scenario === 'Holy Resist'
-    )!;
+    const buffed = results.find(r => r.className === 'Paladin' && r.scenario === 'Buffed')!;
+    const resist = results.find(r => r.className === 'Paladin' && r.scenario === 'Holy Resist')!;
 
-    // Holy Resist: Holy effective = 1.4 * 0.5 = 0.7, Charge neutral = 1.3
-    // Charge wins! So the result should be the Charge variant
     expect(resist.skillName).toBe('Blast (F/I/L Charge, Sword)');
-    // Charge is neutral (1.0), so DPS should equal baseline Charge DPS
-    // buffed.dps is Holy (1.4 mult), resist winner is Charge (1.3 mult, neutral element)
     expect(resist.dps.dps).toBeLessThan(buffed.dps.dps);
   });
 });
@@ -478,13 +395,8 @@ describe('comboGroup aggregation', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    // Bucc has 4 Barrage+Demo sub-skills (standalone Demolition is hidden) + Dragon Strike
-    // After aggregation: 1 Barrage+Demo + 1 Dragon Strike = 2
     expect(results.length).toBe(2);
   });
 
@@ -494,10 +406,7 @@ describe('comboGroup aggregation', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const combo = results.find(r => r.skillName === 'Barrage + Demolition');
     expect(combo).toBeDefined();
@@ -510,14 +419,9 @@ describe('comboGroup aggregation', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    // Run with real data — DPS value will be computed from new combo data
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const combo = results.find(r => r.skillName === 'Barrage + Demolition')!;
-    // B+Demo should be higher than standalone Demolition (~233k high tier)
     expect(combo.dps.dps).toBeGreaterThan(233000);
   });
 
@@ -527,10 +431,7 @@ describe('comboGroup aggregation', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const demolition = results.find(r => r.skillName === 'Demolition');
     expect(demolition).toBeUndefined();
@@ -542,12 +443,8 @@ describe('comboGroup aggregation', () => {
       scenarios: [{ name: 'Buffed' }, { name: 'Test' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    // 2 skills after aggregation (hidden Demolition excluded, Dragon Strike standalone) × 2 scenarios = 4
     expect(results.length).toBe(4);
   });
 });
@@ -562,15 +459,11 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training')!;
 
-    // Hero Brandish has maxTargets: 3, so with targetCount: 3 it should triple
     expect(training.dps.dps).toBeCloseTo(buffed.dps.dps * 3, 0);
   });
 
@@ -583,15 +476,11 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training')!;
 
-    // Hero Brandish maxTargets: 3, so even with 10 targets it caps at 3x
     expect(training.dps.dps).toBeCloseTo(buffed.dps.dps * 3, 0);
   });
 
@@ -604,15 +493,11 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training')!;
 
-    // Night Lord Triple Throw has no maxTargets (defaults to 1), so DPS unchanged
     expect(training.dps.dps).toBe(buffed.dps.dps);
   });
 
@@ -625,10 +510,7 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training 1')!;
@@ -645,20 +527,11 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    const buffedCombo = results.find(
-      r => r.skillName === 'Boomerang Step + Assassinate' && r.scenario === 'Buffed'
-    )!;
-    const trainingCombo = results.find(
-      r => r.skillName === 'Boomerang Step + Assassinate' && r.scenario === 'Training'
-    )!;
+    const buffedCombo = results.find(r => r.skillName === 'Boomerang Step + Assassinate' && r.scenario === 'Buffed')!;
+    const trainingCombo = results.find(r => r.skillName === 'Boomerang Step + Assassinate' && r.scenario === 'Training')!;
 
-    // BStep has maxTargets: 4, Assassinate has default 1
-    // So combo DPS != buffed * 6 — only BStep's portion scales
     expect(trainingCombo.dps.dps).toBeGreaterThan(buffedCombo.dps.dps);
     expect(trainingCombo.dps.dps).toBeLessThan(buffedCombo.dps.dps * 4);
   });
@@ -672,33 +545,19 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
-    const chainBuffed = results.find(
-      r => r.skillName === 'Chain Lightning' && r.scenario === 'Buffed'
-    )!;
-    const chainTraining = results.find(
-      r => r.skillName === 'Chain Lightning' && r.scenario === 'Training 6'
-    )!;
-    const blizzBuffed = results.find(
-      r => r.skillName === 'Blizzard' && r.scenario === 'Buffed'
-    )!;
-    const blizzTraining = results.find(
-      r => r.skillName === 'Blizzard' && r.scenario === 'Training 6'
-    )!;
+    const chainBuffed = results.find(r => r.skillName === 'Chain Lightning' && r.scenario === 'Buffed')!;
+    const chainTraining = results.find(r => r.skillName === 'Chain Lightning' && r.scenario === 'Training 6')!;
+    const blizzBuffed = results.find(r => r.skillName === 'Blizzard' && r.scenario === 'Buffed')!;
+    const blizzTraining = results.find(r => r.skillName === 'Blizzard' && r.scenario === 'Training 6')!;
 
-    // Chain Lightning maxTargets: 6, targetCount: 6, bounceDecay: 0.7 → geometric series ≈ 2.94x
     const clExpected = (1 - 0.7 ** 6) / (1 - 0.7);
     expect(chainTraining.dps.dps).toBeCloseTo(chainBuffed.dps.dps * clExpected, 0);
-    // Blizzard maxTargets: 15, targetCount: 6 → capped at 6x
     expect(blizzTraining.dps.dps).toBeCloseTo(blizzBuffed.dps.dps * 6, 0);
   });
 
   it('applies bounce decay for multi-target scaling', () => {
-    // Use inline class data with bounceDecay to test independently of archmage-il.json
     const classData: ClassSkillData = {
       className: 'TestBounce',
       mastery: 0.6,
@@ -759,31 +618,16 @@ describe('targetCount (multi-target scaling)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, localClassDataMap, localGearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, localClassDataMap, localGearTemplates, gameData);
 
-    const bouncyBuffed = results.find(
-      r => r.skillName === 'Bouncy Skill' && r.scenario === 'Buffed'
-    )!;
-    const bouncyTraining = results.find(
-      r => r.skillName === 'Bouncy Skill' && r.scenario === 'Training 6'
-    )!;
-    const flatBuffed = results.find(
-      r => r.skillName === 'Flat AoE' && r.scenario === 'Buffed'
-    )!;
-    const flatTraining = results.find(
-      r => r.skillName === 'Flat AoE' && r.scenario === 'Training 6'
-    )!;
+    const bouncyBuffed = results.find(r => r.skillName === 'Bouncy Skill' && r.scenario === 'Buffed')!;
+    const bouncyTraining = results.find(r => r.skillName === 'Bouncy Skill' && r.scenario === 'Training 6')!;
+    const flatBuffed = results.find(r => r.skillName === 'Flat AoE' && r.scenario === 'Buffed')!;
+    const flatTraining = results.find(r => r.skillName === 'Flat AoE' && r.scenario === 'Training 6')!;
 
-    // bounceDecay: 0.7, 6 targets → geometric series ≈ 2.9412x
     const expectedMultiplier = (1 - 0.7 ** 6) / (1 - 0.7);
-    expect(bouncyTraining.dps.dps).toBeCloseTo(
-      bouncyBuffed.dps.dps * expectedMultiplier, 0
-    );
+    expect(bouncyTraining.dps.dps).toBeCloseTo(bouncyBuffed.dps.dps * expectedMultiplier, 0);
 
-    // No bounceDecay → flat 6x scaling
     expect(flatTraining.dps.dps).toBeCloseTo(flatBuffed.dps.dps * 6, 0);
   });
 });
@@ -844,10 +688,7 @@ describe('bounceDecay edge cases', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, localClassDataMap, localGearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, localClassDataMap, localGearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training 6')!;
@@ -870,10 +711,7 @@ describe('bounceDecay edge cases', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, localClassDataMap, localGearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, localClassDataMap, localGearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training 6')!;
@@ -895,10 +733,7 @@ describe('bounceDecay edge cases', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, localClassDataMap, localGearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, localClassDataMap, localGearTemplates, gameData);
 
     const buffed = results.find(r => r.scenario === 'Buffed')!;
     const training = results.find(r => r.scenario === 'Training 6')!;
@@ -917,15 +752,11 @@ describe('elementOptions (adaptive element selection)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.className === 'Paladin' && r.scenario === 'Buffed')!;
     const mixed = results.find(r => r.className === 'Paladin' && r.scenario === 'Mixed')!;
 
-    // Fire Charge wins: 1.3 * 1.5 = 1.95 > Holy 1.4
     expect(mixed.skillName).toBe('Blast (Fire Charge, Sword)');
     expect(mixed.dps.dps).toBeGreaterThan(buffed.dps.dps);
   });
@@ -939,10 +770,7 @@ describe('elementOptions (adaptive element selection)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.className === 'Paladin' && r.scenario === 'Buffed')!;
     const holyOnly = results.find(r => r.className === 'Paladin' && r.scenario === 'Holy Only')!;
@@ -961,10 +789,7 @@ describe('elementOptions (adaptive element selection)', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.className === 'Paladin (BW)' && r.scenario === 'Buffed')!;
     const iceWeak = results.find(r => r.className === 'Paladin (BW)' && r.scenario === 'Ice Weak')!;
@@ -1068,7 +893,6 @@ describe('mixed rotations', () => {
     const skillB = results.find(r => r.skillName === 'Skill B');
     const mixed = results.find(r => r.skillName === 'Mixed A+B');
 
-    // Should fall back to default 0.8/0.2 weights
     const expectedDps = skillA!.dps.dps * 0.8 + skillB!.dps.dps * 0.2;
     expect(mixed!.dps.dps).toBeCloseTo(expectedDps, 0);
   });
@@ -1093,10 +917,7 @@ describe('elementVariantGroup', () => {
       scenarios: [{ name: 'Buffed' }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const paladinResults = results.filter(r => r.className === 'Paladin');
     expect(paladinResults).toHaveLength(1);
@@ -1109,10 +930,7 @@ describe('elementVariantGroup', () => {
       scenarios: [{ name: 'Fire Weak', elementModifiers: { Fire: 1.5 } }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const paladinResults = results.filter(r => r.className === 'Paladin');
     expect(paladinResults).toHaveLength(1);
@@ -1125,10 +943,7 @@ describe('elementVariantGroup', () => {
       scenarios: [{ name: 'Both Weak', elementModifiers: { Holy: 1.5, Fire: 1.5 } }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const paladinResults = results.filter(r => r.className === 'Paladin');
     expect(paladinResults).toHaveLength(1);
@@ -1141,10 +956,7 @@ describe('elementVariantGroup', () => {
       scenarios: [{ name: 'Fire Weak', elementModifiers: { Fire: 1.5 } }],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const paladinResults = results.filter(r => r.className === 'Paladin');
     expect(paladinResults[0].headline).toBeUndefined();
@@ -1159,10 +971,7 @@ describe('elementVariantGroup', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.filter(r => r.className === 'Paladin (BW)' && r.scenario === 'Buffed');
     const iceWeak = results.filter(r => r.className === 'Paladin (BW)' && r.scenario === 'Ice Weak');
@@ -1182,10 +991,7 @@ describe('elementVariantGroup', () => {
       ],
     };
 
-    const results = runSimulation(
-      config, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(config, classDataMap, gearTemplates, gameData);
 
     const buffed = results.find(r => r.className === 'Paladin' && r.scenario === 'Buffed')!;
     const fireWeak = results.find(r => r.className === 'Paladin' && r.scenario === 'Fire Weak')!;
@@ -1197,17 +1003,12 @@ describe('elementVariantGroup', () => {
 
 describe('modifier composition (PDR + KB + element + targets)', () => {
   it('all post-calc modifiers compose multiplicatively', () => {
-    // Baseline: no modifiers
     const baseConfig: SimulationConfig = {
       classes: ['paladin', 'hero'],
       scenarios: [{ name: 'Baseline' }],
     };
-    const baseResults = runSimulation(
-      baseConfig, classDataMap, gearTemplates,
-      gameData
-    );
+    const baseResults = runSimulation(baseConfig, classDataMap, gearTemplates, gameData);
 
-    // Combined: PDR 0.3 + KB + Holy 1.5x + 3 targets
     const composedConfig: SimulationConfig = {
       classes: ['paladin', 'hero'],
       scenarios: [{
@@ -1219,34 +1020,17 @@ describe('modifier composition (PDR + KB + element + targets)', () => {
         elementModifiers: { Holy: 1.5 },
       }],
     };
-    const composedResults = runSimulation(
-      composedConfig, classDataMap, gearTemplates,
-      gameData
-    );
+    const composedResults = runSimulation(composedConfig, classDataMap, gearTemplates, gameData);
 
-    const baselinePaladin = baseResults.find(
-      r => r.className === 'Paladin' && r.scenario === 'Baseline'
-    )!;
-    const composedPaladin = composedResults.find(
-      r => r.className === 'Paladin' && r.scenario === 'Composed'
-    )!;
-    const baselineHero = baseResults.find(
-      r => r.className === 'Hero' && r.scenario === 'Baseline'
-    )!;
-    const composedHero = composedResults.find(
-      r => r.className === 'Hero' && r.scenario === 'Composed'
-    )!;
+    const baselinePaladin = baseResults.find(r => r.className === 'Paladin' && r.scenario === 'Baseline')!;
+    const composedPaladin = composedResults.find(r => r.className === 'Paladin' && r.scenario === 'Composed')!;
+    const baselineHero = baseResults.find(r => r.className === 'Hero' && r.scenario === 'Baseline')!;
+    const composedHero = composedResults.find(r => r.className === 'Hero' && r.scenario === 'Composed')!;
 
-    // Paladin should be boosted by Holy 1.5x element but reduced by PDR + KB
-    // The net effect depends on the exact numbers, but Paladin should differ from baseline
     expect(composedPaladin.dps.dps).not.toBe(baselinePaladin.dps.dps);
 
-    // Hero has no element — PDR and KB both reduce, targets scale (maxTargets 3 × 3 targets = 3x)
-    // So Hero composed = baseline × 3 (targets) × 0.7 (PDR) × KB_uptime
-    // This should be greater than baseline (3 × 0.7 = 2.1, even with KB loss)
     expect(composedHero.dps.dps).toBeGreaterThan(baselineHero.dps.dps);
 
-    // But Hero composed should be less than baseline × 3 (due to PDR + KB losses)
     expect(composedHero.dps.dps).toBeLessThan(baselineHero.dps.dps * 3);
   });
 
@@ -1259,10 +1043,7 @@ describe('modifier composition (PDR + KB + element + targets)', () => {
       ],
     };
 
-    const results = runSimulation(
-      kbConfig, classDataMap, gearTemplates,
-      gameData
-    );
+    const results = runSimulation(kbConfig, classDataMap, gearTemplates, gameData);
 
     const heroNoKb = results.find(r => r.className === 'Hero' && r.scenario === 'No KB')!;
     const heroKb = results.find(r => r.className === 'Hero' && r.scenario === 'With KB')!;
@@ -1276,16 +1057,12 @@ describe('modifier composition (PDR + KB + element + targets)', () => {
     const heroLossPercent = 1 - heroKb.dps.dps / heroNoKb.dps.dps;
     const mageLossPercent = 1 - mageKb.dps.dps / mageNoKb.dps.dps;
 
-    // Hero has 90% stance, mage has 0% — mage should lose more DPS to KB
     expect(mageLossPercent).toBeGreaterThan(heroLossPercent);
-    // Hero stance is 90%, so KB loss should be small
     expect(heroLossPercent).toBeLessThan(0.05);
-    // Mage has no protection, should lose significant DPS
     expect(mageLossPercent).toBeGreaterThan(0.15);
   });
 
   it('element + PDR + targets all apply to the same result', () => {
-    // Verify each modifier independently, then combined
     const configs = {
       baseline: [{ name: 'Baseline' }],
       pdrOnly: [{ name: 'PDR', pdr: 0.3 }],
@@ -1305,16 +1082,11 @@ describe('modifier composition (PDR + KB + element + targets)', () => {
     const elemOnly = run([...configs.elemOnly]).find(r => r.scenario === 'Elem')!;
     const combined = run([...configs.combined]).find(r => r.scenario === 'All')!;
 
-    // PDR reduces by 30%
     expect(pdrOnly.dps.dps).toBeCloseTo(baseline.dps.dps * 0.7, 0);
 
-    // Element boosts (but less than 1.5x due to damage cap interaction)
     expect(elemOnly.dps.dps).toBeGreaterThan(baseline.dps.dps);
     expect(elemOnly.dps.dps).toBeLessThan(baseline.dps.dps * 1.5);
 
-    // Combined: element boost × PDR × targets
-    // Paladin Blast has no maxTargets field (single target), so targets shouldn't scale it
-    // combined ≈ elemOnly × 0.7
     expect(combined.dps.dps).toBeCloseTo(elemOnly.dps.dps * 0.7, 0);
   });
 });
@@ -1480,13 +1252,9 @@ describe('mixed rotation with missing skill reference', () => {
     const localClassDataMap = new Map([['testclass', classData]]);
     const localGearTemplates: GearTemplateMap = new Map([['testclass', build]]);
 
-    const config: SimulationConfig = {
-      classes: ['testclass'],
-    };
+    const config: SimulationConfig = { classes: ['testclass'] };
 
-    const results = runSimulation(
-      config, localClassDataMap, localGearTemplates, localGameData,
-    );
+    const results = runSimulation(config, localClassDataMap, localGearTemplates, localGameData);
 
     const mixed = results.find(r => r.skillName === 'Mixed A+Missing');
     expect(mixed).toBeUndefined();

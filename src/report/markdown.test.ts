@@ -3,7 +3,6 @@ import { renderComparisonReport, renderBaselineReport, escapePipe } from './mark
 import type { ComparisonResult, DeltaEntry, ScenarioResult } from '../proposals/types.js';
 import type { DpsResult } from '@metra/engine';
 
-/** Create a DeltaEntry with uncapped fields defaulting to capped values. */
 function delta(d: Omit<DeltaEntry, 'uncappedBefore' | 'uncappedAfter' | 'uncappedChange' | 'uncappedChangePercent'> & Partial<Pick<DeltaEntry, 'uncappedBefore' | 'uncappedAfter' | 'uncappedChange' | 'uncappedChangePercent'>>): DeltaEntry {
   return {
     uncappedBefore: d.before,
@@ -91,7 +90,6 @@ describe('renderComparisonReport', () => {
 
     const report = renderComparisonReport(result);
 
-    // Should use the generic heading, not the scenario name
     expect(report).toContain('## DPS Comparison');
     expect(report).not.toContain('## Buffed');
   });
@@ -133,7 +131,6 @@ describe('renderComparisonReport', () => {
     const heroIndex = report.indexOf('Hero');
     const darkKnightIndex = report.indexOf('Dark Knight');
 
-    // Hero (changed) should appear before Dark Knight (unchanged)
     expect(heroIndex).toBeLessThan(darkKnightIndex);
   });
 });
@@ -176,16 +173,13 @@ describe('renderComparisonReport with multiple scenarios', () => {
 
     const report = renderComparisonReport(result);
 
-    // Should have scenario-named headings, not "DPS Comparison"
     expect(report).toContain('## Buffed');
     expect(report).toContain('## Bossing (50% PDR)');
     expect(report).not.toContain('## DPS Comparison');
 
-    // Each section should have its own table header
     const tableHeaders = report.match(/\| Class \| Skill \|/g);
     expect(tableHeaders).toHaveLength(2);
 
-    // Both DPS values should appear
     expect(report).toContain('+18,217');
     expect(report).toContain('+10,000');
   });
@@ -277,7 +271,6 @@ describe('renderBaselineReport', () => {
     expect(report).toContain('## Buffed');
     expect(report).toContain('| Rank | Class | Skill | DPS |');
 
-    // Rank 1 should be Hero (highest DPS)
     expect(report).toContain('| 1 | Hero');
     expect(report).toContain('| 2 | Dark Knight');
     expect(report).toContain('| 3 | Paladin');
@@ -452,9 +445,7 @@ describe('renderComparisonReport with rank columns', () => {
     const report = renderComparisonReport(result);
 
     expect(report).toContain('| Rank | Class | Skill |');
-    // Hero moved from rank 2 to 1
     expect(report).toContain('2\u21921');
-    // Dark Knight moved from rank 1 to 2
     expect(report).toContain('1\u21922');
   });
 
@@ -480,7 +471,6 @@ describe('renderComparisonReport with rank columns', () => {
     };
 
     const report = renderComparisonReport(result);
-    // Should show just "1" without arrow
     expect(report).toMatch(/\| 1 \|/);
     expect(report).not.toContain('\u2192');
   });

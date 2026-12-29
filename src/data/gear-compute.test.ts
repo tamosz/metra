@@ -76,12 +76,10 @@ describe('computeBuild', () => {
     const build = computeBuild(hero);
 
     it('totalWeaponAttack = godlyClean + scrollBonus + nonWeaponWATK', () => {
-      // 115 + 35 + 86 = 236
       expect(build.totalWeaponAttack).toBe(236);
     });
 
     it('gearStats primary = gearPrimary + weaponStat', () => {
-      // STR = 295 + 21 = 316
       expect(build.gearStats.STR).toBe(316);
     });
 
@@ -121,22 +119,18 @@ describe('computeBuild', () => {
     const build = computeBuild(shadower);
 
     it('totalWeaponAttack includes shieldWATK', () => {
-      // 110 + 35 + 86 + 33 = 264
       expect(build.totalWeaponAttack).toBe(264);
     });
 
     it('gearStats primary includes weaponStat + shieldStats', () => {
-      // LUK = 295 + 21 + 8 = 324
       expect(build.gearStats.LUK).toBe(324);
     });
 
     it('gearStats first secondary includes shieldStats', () => {
-      // STR = 168 (gearSecondary) + 14 (shield) = 182
       expect(build.gearStats.STR).toBe(182);
     });
 
     it('gearStats second secondary gets gearSecondary', () => {
-      // DEX = 168 (gearSecondary from all-stat gear)
       expect(build.gearStats.DEX).toBe(168);
     });
 
@@ -154,7 +148,6 @@ describe('computeBuild', () => {
     const build = computeBuild(bowmaster);
 
     it('totalWeaponAttack includes passiveWATK', () => {
-      // 110 + 35 + 86 + 10 = 241
       expect(build.totalWeaponAttack).toBe(241);
     });
 

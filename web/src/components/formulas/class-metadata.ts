@@ -41,7 +41,6 @@ export function getClassMetadata(classKey: string): ClassMetadata | null {
   };
 }
 
-/** Map damage formula type to the tab ID used in DamageRangeSection */
 export function damageFormulaToTab(formula: ClassMetadata['damageFormula']): string {
   switch (formula) {
     case 'throwingStar':
@@ -53,7 +52,6 @@ export function damageFormulaToTab(formula: ClassMetadata['damageFormula']): str
   }
 }
 
-/** Map damage formula type to the attack calculation tab */
 export function damageFormulaToAttackTab(formula: ClassMetadata['damageFormula']): string {
   return formula === 'magic' ? 'mage' : 'physical';
 }

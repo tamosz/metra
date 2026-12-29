@@ -1,7 +1,3 @@
-/**
- * Color palette for Royals classes.
- * Designed for dark backgrounds with good contrast and class identity.
- */
 const CLASS_COLORS: Record<string, string> = {
   Hero: '#e05555',
   'Hero (Axe)': '#c04030',

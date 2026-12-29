@@ -17,10 +17,8 @@ describe('CapToggle', () => {
   it('toggles cap off on click (starts enabled)', () => {
     renderWithContext();
     const capButton = screen.getByRole('button', { name: 'Cap' });
-    // Initially ON (emerald style)
     expect(capButton.className).toContain('emerald');
     act(() => { fireEvent.click(capButton); });
-    // Now OFF
     expect(capButton.className).not.toContain('emerald');
   });
 

@@ -20,11 +20,7 @@ let gearTemplates: GearTemplateMap;
 let config: SimulationConfig;
 
 beforeAll(() => {
-  gameData = {
-    weaponData: loadWeapons(),
-    attackSpeedData: loadAttackSpeed(),
-    mwData: loadMW(),
-  };
+  gameData = { weaponData: loadWeapons(), attackSpeedData: loadAttackSpeed(), mwData: loadMW() };
 
   classDataMap = new Map([
     ['hero', loadClassSkills('Hero')],
@@ -40,41 +36,25 @@ beforeAll(() => {
     ['night-lord', TEST_BUILDS['night-lord-high']],
   ]);
 
-  config = {
-    classes: ['hero', 'dark-knight', 'paladin', 'night-lord'],
-  };
+  config = { classes: ['hero', 'dark-knight', 'paladin', 'night-lord'] };
 });
 
 describe('compareProposal', () => {
   it('Brandish +20 only changes Hero DPS', () => {
-    // Hero charts scenario 3: "Brandish + 20%" means +20 flat basePower (260→280)
     const proposal: Proposal = {
       name: 'Brandish +20',
       author: 'test',
       changes: [
-        {
-          target: 'hero.brandish-sword',
-          field: 'basePower',
-          from: 260,
-          to: 280,
-        },
+        { target: 'hero.brandish-sword', field: 'basePower', from: 260, to: 280 },
       ],
     };
 
-    const result = compareProposal(
-      proposal,
-      config,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, config, classDataMap, gearTemplates, gameData);
 
-    // Should have results for all class × skill combos
     expect(result.before.length).toBeGreaterThan(0);
     expect(result.after.length).toBe(result.before.length);
     expect(result.deltas.length).toBe(result.before.length);
 
-    // All results should have scenario = 'Buffed' (default)
     for (const r of result.before) {
       expect(r.scenario).toBe('Buffed');
     }
@@ -82,41 +62,20 @@ describe('compareProposal', () => {
       expect(d.scenario).toBe('Buffed');
     }
 
-    // Hero Brandish (Sword) should change
-    const heroBrandishHigh = result.deltas.find(
-      (d) =>
-        d.className === 'Hero' &&
-        d.skillName === 'Brandish (Sword)'
-    )!;
+    const heroBrandishHigh = result.deltas.find((d) => d.className === 'Hero' && d.skillName === 'Brandish (Sword)')!;
     expect(heroBrandishHigh.change).toBeGreaterThan(0);
     expect(heroBrandishHigh.changePercent).toBeGreaterThan(0);
 
-    // After CGS update (193→198 WATK): Brandish +20 High DPS
     expect(heroBrandishHigh.after).toBeCloseTo(260069, -1);
 
-    // Dark Knight should be unchanged
-    const darkKnightCrusherHigh = result.deltas.find(
-      (d) =>
-        d.className === 'Dark Knight' &&
-        d.skillName === 'Spear Crusher'
-    )!;
+    const darkKnightCrusherHigh = result.deltas.find((d) => d.className === 'Dark Knight' && d.skillName === 'Spear Crusher')!;
     expect(darkKnightCrusherHigh.change).toBe(0);
     expect(darkKnightCrusherHigh.changePercent).toBe(0);
 
-    // Paladin should be unchanged
-    const paladinBlastHigh = result.deltas.find(
-      (d) =>
-        d.className === 'Paladin' &&
-        d.skillName === 'Blast (Holy, Sword)'
-    )!;
+    const paladinBlastHigh = result.deltas.find((d) => d.className === 'Paladin' && d.skillName === 'Blast (Holy, Sword)')!;
     expect(paladinBlastHigh.change).toBe(0);
 
-    // Night Lord should be unchanged
-    const nightLordTtHigh = result.deltas.find(
-      (d) =>
-        d.className === 'Night Lord' &&
-        d.skillName === 'Triple Throw'
-    )!;
+    const nightLordTtHigh = result.deltas.find((d) => d.className === 'Night Lord' && d.skillName === 'Triple Throw')!;
     expect(nightLordTtHigh.change).toBe(0);
     expect(nightLordTtHigh.changePercent).toBe(0);
   });
@@ -131,30 +90,20 @@ describe('compareProposal', () => {
       ],
     };
 
-    const result = compareProposal(
-      proposal,
-      config,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, config, classDataMap, gearTemplates, gameData);
 
-    // Hero goes up
     const heroDelta = result.deltas.find(
       (d) => d.className === 'Hero' && d.skillName === 'Brandish (Sword)'    )!;
     expect(heroDelta.change).toBeGreaterThan(0);
 
-    // Dark Knight goes down
     const darkKnightDelta = result.deltas.find(
       (d) => d.className === 'Dark Knight' && d.skillName === 'Spear Crusher'    )!;
     expect(darkKnightDelta.change).toBeLessThan(0);
 
-    // Paladin unaffected
     const pallyDelta = result.deltas.find(
       (d) => d.className === 'Paladin' && d.skillName === 'Blast (Holy, Sword)'    )!;
     expect(pallyDelta.change).toBe(0);
 
-    // Night Lord unaffected
     const nightLordDelta = result.deltas.find(
       (d) => d.className === 'Night Lord' && d.skillName === 'Triple Throw'    )!;
     expect(nightLordDelta.change).toBe(0);
@@ -167,13 +116,7 @@ describe('compareProposal with multiple scenarios', () => {
       { name: 'Buffed' },
       {
         name: 'No Buffs',
-        overrides: {
-          sharpEyes: false,
-          echoActive: false,
-          speedInfusion: false,
-          mwLevel: 0,
-          attackPotion: 0,
-        },
+        overrides: { sharpEyes: false, echoActive: false, speedInfusion: false, mwLevel: 0, attackPotion: 0 },
       },
     ];
 
@@ -190,34 +133,20 @@ describe('compareProposal with multiple scenarios', () => {
       ],
     };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    // Should have results for both scenarios × skills
     const heroSkillCount = classDataMap.get('hero')!.skills.length;
     expect(result.deltas.length).toBe(heroSkillCount * 2);
 
-    // Find Brandish deltas for each scenario
-    const buffedDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed'
-    )!;
-    const noBuffsDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No Buffs'
-    )!;
+    const buffedDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed')!;
+    const noBuffsDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No Buffs')!;
 
     expect(buffedDelta).toBeDefined();
     expect(noBuffsDelta).toBeDefined();
 
-    // Both should show positive change
     expect(buffedDelta.change).toBeGreaterThan(0);
     expect(noBuffsDelta.change).toBeGreaterThan(0);
 
-    // Buffed DPS should be higher than no-buffs DPS (before and after)
     expect(buffedDelta.before).toBeGreaterThan(noBuffsDelta.before);
     expect(buffedDelta.after).toBeGreaterThan(noBuffsDelta.after);
   });
@@ -227,13 +156,7 @@ describe('compareProposal with multiple scenarios', () => {
       { name: 'Buffed' },
       {
         name: 'No Buffs',
-        overrides: {
-          sharpEyes: false,
-          echoActive: false,
-          speedInfusion: false,
-          mwLevel: 0,
-          attackPotion: 0,
-        },
+        overrides: { sharpEyes: false, echoActive: false, speedInfusion: false, mwLevel: 0, attackPotion: 0 },
       },
     ];
 
@@ -242,35 +165,17 @@ describe('compareProposal with multiple scenarios', () => {
       scenarios,
     };
 
-    // No-change proposal to isolate scenario effects
-    const proposal: Proposal = {
-      name: 'No change',
-      author: 'test',
-      changes: [],
-    };
+    const proposal: Proposal = { name: 'No change', author: 'test', changes: [] };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    const buffedBrandish = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed'
-    )!;
-    const noBuffsBrandish = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No Buffs'
-    )!;
+    const buffedBrandish = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed')!;
+    const noBuffsBrandish = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No Buffs')!;
 
-    // No changes applied, so before === after for both
     expect(buffedBrandish.change).toBe(0);
     expect(noBuffsBrandish.change).toBe(0);
 
-    // No Buffs DPS should be significantly lower (no SE, Echo, MW, SI, potion)
     expect(noBuffsBrandish.before).toBeLessThan(buffedBrandish.before);
-    // Rough sanity check: no-buffs should be at least 20% lower
     expect(noBuffsBrandish.before).toBeLessThan(buffedBrandish.before * 0.8);
   });
 
@@ -285,30 +190,14 @@ describe('compareProposal with multiple scenarios', () => {
       scenarios,
     };
 
-    const proposal: Proposal = {
-      name: 'No change',
-      author: 'test',
-      changes: [],
-    };
+    const proposal: Proposal = { name: 'No change', author: 'test', changes: [] };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    const buffedBrandish = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed'
-    )!;
-    const echoOffBrandish = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Echo Off'
-    )!;
+    const buffedBrandish = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed')!;
+    const echoOffBrandish = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Echo Off')!;
 
-    // Echo Off should be slightly lower (Echo is 4% WATK)
     expect(echoOffBrandish.before).toBeLessThan(buffedBrandish.before);
-    // But not drastically lower — within ~10%
     expect(echoOffBrandish.before).toBeGreaterThan(buffedBrandish.before * 0.9);
   });
 
@@ -331,29 +220,16 @@ describe('compareProposal with multiple scenarios', () => {
       ],
     };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    const buffedDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed'
-    )!;
-    const bossingDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Bossing (50% PDR)'
-    )!;
+    const buffedDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Buffed')!;
+    const bossingDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Bossing (50% PDR)')!;
 
-    // Bossing DPS should be exactly 50% of buffed DPS
     expect(bossingDelta.before).toBeCloseTo(buffedDelta.before * 0.5, 0);
     expect(bossingDelta.after).toBeCloseTo(buffedDelta.after * 0.5, 0);
 
-    // Change should also be 50% of buffed change
     expect(bossingDelta.change).toBeCloseTo(buffedDelta.change * 0.5, 0);
 
-    // Percent change should be the same regardless of PDR
     expect(bossingDelta.changePercent).toBeCloseTo(buffedDelta.changePercent, 2);
   });
 
@@ -365,7 +241,6 @@ describe('compareProposal with multiple scenarios', () => {
       scenarios,
     };
 
-    // Buff Hero Brandish significantly so it overtakes Dark Knight Crusher
     const proposal: Proposal = {
       name: 'Brandish +40',
       author: 'test',
@@ -374,15 +249,8 @@ describe('compareProposal with multiple scenarios', () => {
       ],
     };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    // All deltas should have rank fields
     for (const d of result.deltas) {
       expect(d.rankBefore).toBeDefined();
       expect(d.rankAfter).toBeDefined();
@@ -390,11 +258,9 @@ describe('compareProposal with multiple scenarios', () => {
       expect(d.rankAfter).toBeGreaterThan(0);
     }
 
-    // Find Brandish (Sword) delta
     const heroBrandish = result.deltas.find(
       (d) => d.className === 'Hero' && d.skillName === 'Brandish (Sword)'    )!;
     expect(heroBrandish).toBeDefined();
-    // Rank should have potentially changed
     expect(typeof heroBrandish.rankBefore).toBe('number');
     expect(typeof heroBrandish.rankAfter).toBe('number');
   });
@@ -410,31 +276,15 @@ describe('compareProposal with multiple scenarios', () => {
       scenarios,
     };
 
-    const proposal: Proposal = {
-      name: 'No change',
-      author: 'test',
-      changes: [],
-    };
+    const proposal: Proposal = { name: 'No change', author: 'test', changes: [] };
 
-    const result = compareProposal(
-      proposal,
-      multiConfig,
-      classDataMap,
-      gearTemplates,
-      gameData,
-    );
+    const result = compareProposal(proposal, multiConfig, classDataMap, gearTemplates, gameData);
 
-    const noPdrDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No PDR'
-    )!;
-    const fullPdrDelta = result.deltas.find(
-      (d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Full PDR'
-    )!;
+    const noPdrDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'No PDR')!;
+    const fullPdrDelta = result.deltas.find((d) => d.skillName === 'Brandish (Sword)' && d.scenario === 'Full PDR')!;
 
-    // No PDR → same as buffed
     expect(noPdrDelta.before).toBeGreaterThan(0);
 
-    // Full PDR → zero DPS
     expect(fullPdrDelta.before).toBe(0);
     expect(fullPdrDelta.after).toBe(0);
   });
@@ -525,23 +375,11 @@ describe('computeDeltas with comparisonKey', () => {
 
   it('falls back to skillName when comparisonKey is not set', () => {
     const before: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish (Sword)',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(240000),
-      },
+      { className: 'Hero', skillName: 'Brandish (Sword)', scenario: 'Buffed', dps: makeDpsResult(240000) },
     ];
 
     const after: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish (Sword)',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(260000),
-      },
+      { className: 'Hero', skillName: 'Brandish (Sword)', scenario: 'Buffed', dps: makeDpsResult(260000) },
     ];
 
     const deltas = computeDeltas(before, after);
@@ -574,7 +412,6 @@ describe('computeDeltas with comparisonKey', () => {
     ];
 
     const deltas = computeDeltas(before, after);
-    // Before entry has no match → zero change; after entry has no before → new entry
     expect(deltas).toHaveLength(2);
     const swordDelta = deltas.find(d => d.skillName === 'Blast (Holy, Sword)')!;
     const bwDelta = deltas.find(d => d.skillName === 'Blast (Holy, BW)')!;
@@ -586,30 +423,12 @@ describe('computeDeltas with comparisonKey', () => {
 
   it('includes after-only results when a skill only appears after a proposal', () => {
     const before: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish (Sword)',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(240000),
-      },
+      { className: 'Hero', skillName: 'Brandish (Sword)', scenario: 'Buffed', dps: makeDpsResult(240000) },
     ];
 
     const after: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish (Sword)',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(260000),
-      },
-      {
-        className: 'Hero',
-        skillName: 'New Skill',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(150000),
-      },
+      { className: 'Hero', skillName: 'Brandish (Sword)', scenario: 'Buffed', dps: makeDpsResult(260000) },
+      { className: 'Hero', skillName: 'New Skill', scenario: 'Buffed', dps: makeDpsResult(150000) },
     ];
 
     const deltas = computeDeltas(before, after);
@@ -653,13 +472,7 @@ describe('rank computation', () => {
 
   it('single result gets rank 1', () => {
     const results: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(200000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(200000) },
     ];
 
     const deltas = computeDeltas(results, results);
@@ -670,27 +483,9 @@ describe('rank computation', () => {
 
   it('ranks are ordered by DPS (highest = rank 1)', () => {
     const results: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(200000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(300000),
-      },
-      {
-        className: 'Night Lord',
-        skillName: 'Triple Throw',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(250000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(200000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'Buffed', dps: makeDpsResult(300000) },
+      { className: 'Night Lord', skillName: 'Triple Throw', scenario: 'Buffed', dps: makeDpsResult(250000) },
     ];
 
     const deltas = computeDeltas(results, results);
@@ -705,20 +500,8 @@ describe('rank computation', () => {
 
   it('two skills with identical DPS get sequential ranks (no ties)', () => {
     const results: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(200000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(200000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(200000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'Buffed', dps: makeDpsResult(200000) },
     ];
 
     const deltas = computeDeltas(results, results);
@@ -728,30 +511,10 @@ describe('rank computation', () => {
 
   it('ranks are computed per scenario group independently', () => {
     const results: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-        scenario: 'Buffed',
-        dps: makeDpsResult(300000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-        scenario: 'Buffed',
-        dps: makeDpsResult(250000),
-      },
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-        scenario: 'No Buffs',
-        dps: makeDpsResult(100000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-        scenario: 'No Buffs',
-        dps: makeDpsResult(120000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(300000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'Buffed', dps: makeDpsResult(250000) },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'No Buffs', dps: makeDpsResult(100000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'No Buffs', dps: makeDpsResult(120000) },
     ];
 
     const deltas = computeDeltas(results, results);
@@ -769,37 +532,13 @@ describe('rank computation', () => {
 
   it('rank changes when after DPS differs from before', () => {
     const before: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(200000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(300000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(200000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'Buffed', dps: makeDpsResult(300000) },
     ];
 
     const after: ScenarioResult[] = [
-      {
-        className: 'Hero',
-        skillName: 'Brandish',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(350000),
-      },
-      {
-        className: 'Dark Knight',
-        skillName: 'Crusher',
-
-        scenario: 'Buffed',
-        dps: makeDpsResult(300000),
-      },
+      { className: 'Hero', skillName: 'Brandish', scenario: 'Buffed', dps: makeDpsResult(350000) },
+      { className: 'Dark Knight', skillName: 'Crusher', scenario: 'Buffed', dps: makeDpsResult(300000) },
     ];
 
     const deltas = computeDeltas(before, after);

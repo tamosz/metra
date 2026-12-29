@@ -1,196 +1,50 @@
 # Knockback Mechanics
 
-Research for the knockback DPS model. Boss attacks interrupt attacking, and
-recovery time varies by skill type and KB resistance.
+Used in `packages/engine/src/knockback.ts` and `data/skills/*.json`.
 
-## KB Recovery Times
+## Recovery Times & Model Constants
+No exact server timings exist (client-driven estimates). Constants: `DEFAULT_KB_RECOVERY = 0.5`, `CHANNEL_WIND_UP = 0.2`, `BOSS_ATTACK_INTERVAL = 1.5`, `BOSS_ACCURACY = 250`.
 
-**Source:** Community timing estimates, royals.ms forum guides, Ayumilove attack speed reference
-**Accessed:** 2026-03-02
-**Used in:** `src/engine/knockback.ts`
+| Skill Type | Recovery | Notes |
+|------------|----------|-------|
+| Burst / normal | ~0.5s | Animation + reposition |
+| Channeled (Hurricane, Rapid Fire) | ~0.7s | +0.2s restart; Hurricane ~300ms startup, cannot fire airborne ([thread](https://royals.ms/forum/threads/hurricane-should-be-able-to-do-this.241994/)) |
+| I-frame (Demolition, Barrage) | 0s | Intangible ([I-frames thread](https://royals.ms/forum/threads/i-frames.158736/)) |
 
-No exact server-side timings exist — KB recovery is driven by client animation.
-Estimates based on gameplay observation:
+## KB Resistance & Boss Parameters
+Sources: [List of Changes](https://royals.ms/forum/threads/comprehensive-list-of-changes-since-the-new-source.183746/), [Class Skill Changes](https://royals.ms/forum/threads/class-skill-changes.196513/), [Power Stance thread](https://royals.ms/forum/threads/make-power-stance-100.175343/), [Common Big Bosses Info](https://royals.ms/forum/threads/common-big-bosses-info-how-much-hp-to-tank.129971/), MapleLegends monster library (v83 ref).
 
-| Skill Type | Recovery Time | Notes |
-|------------|--------------|-------|
-| Burst/normal skills | ~0.5s | KB animation + reposition |
-| Channeled (Hurricane, Rapid Fire) | ~0.7s | Base recovery (0.5s) + channel restart wind-up (0.2s) |
-| I-frame skills (Demolition, Barrage) | 0s | Intangible during animation |
+| Class | Defense | Rate |
+|-------|---------|------|
+| Hero / Dark Knight / Paladin | Power Stance | 90% |
+| Buccaneer | Energy Charge stance (Update #50) | 90% |
+| Night Lord / Shadower | Shadow Shifter | 30% / 40% |
+| Bowmaster / Marksman / Corsair / Mages | None | 0% |
 
-Hurricane has a ~300ms startup delay before the first arrow fires, and cannot
-fire while airborne. Rapid Fire can fire mid-air.
+| Boss | Level | Accuracy | Est. Interval |
+|------|------:|---------:|---------------|
+| Zakum (body) | 140 | 250 | ~1–2s |
+| Horntail (heads) | 160 | 250 | ~1.5–2s |
+| Auf Haven | 180 | 270 | ~1–2s |
 
-**Source:** [Hurricane airborne behavior](https://royals.ms/forum/threads/hurricane-should-be-able-to-do-this.241994/)
+Battleship has no stance and can be destroyed (90s remount CD, not modeled): [112382](https://royals.ms/forum/threads/corsairs-battleship.112382/), [122934](https://royals.ms/forum/threads/a-comprehensive-corsair-guide.122934/).
 
-## KB Resistance by Class
-
-**Source:** [Comprehensive List of Changes](https://royals.ms/forum/threads/comprehensive-list-of-changes-since-the-new-source.183746/), [Class Skill Changes](https://royals.ms/forum/threads/class-skill-changes.196513/)
-**Accessed:** 2026-03-02
-**Used in:** `data/skills/*.json`
-
-| Class | Defense | Rate | Source |
-|-------|---------|------|--------|
-| Hero / Dark Knight / Paladin | Power Stance | 90% | Standard v62, no Royals changes |
-| Buccaneer | Energy Charge stance | 90% | Update #50 (30% → 90% at lv40) |
-| Night Lord | Shadow Shifter | 30% | Settled at 30% (was 20%, briefly 40%) |
-| Shadower | Shadow Shifter | 40% | Royals buff (base 20% → 40%) |
-| Bowmaster / Marksman | None | 0% | — |
-| Corsair | None | 0% | Battleship has no stance |
-| Mages | None | 0% | — |
-
-Power Stance and Shadow Shifter are independent checks: Stance prevents KB,
-Shadow Shifter dodges the hit entirely.
-
-**Source:** [Power Stance thread](https://royals.ms/forum/threads/make-power-stance-100.175343/)
-
-## I-Frame Skills
-
-**Source:** [I-frames thread](https://royals.ms/forum/threads/i-frames.158736/)
-**Accessed:** 2026-03-02
-**Used in:** `data/skills/bucc.json`
-
-Buccaneer-only among implemented classes:
-- **Demolition**: i-frames throughout animation
-- **Barrage**: i-frames throughout animation
-- **Barrage + Demolition combo**: continuous i-frames when skills chain without gap
-
-Modeled as `knockbackRecovery: 0` on these skills.
-
-## Boss Attack Intervals
-
-**Accessed:** 2026-03-02
-**Used in:** `src/scenarios.ts`
-
-Boss AI uses cooldown-based skill systems, not fixed intervals. Average
-attack frequency varies by boss:
-
-| Boss | Estimated Interval | Notes |
-|------|-------------------|-------|
-| Zakum | ~1-2s | Multiple arms attack independently |
-| Horntail | ~1.5-2s | Multiple body parts, touch damage |
-| Auf Haven | ~1-2s | Frequent magic + physical attacks |
-
-For modeling: **1.5s** as representative interval for endgame bossing.
-"This boss probably hits you about 1000 times or even more" — forum
-estimate for a full HT run on melee characters.
-
-**Source:** [Common Big Bosses Info](https://royals.ms/forum/threads/common-big-bosses-info-how-much-hp-to-tank.129971/), [Power Stance thread](https://royals.ms/forum/threads/make-power-stance-100.175343/)
-
-## Boss Accuracy
-
-**Source:** MapleLegends monster library (v83 reference, closest available)
-**Accessed:** 2026-03-02
-**Used in:** `src/scenarios.ts`
-
-| Boss | Level | Accuracy |
-|------|-------|----------|
-| Zakum (body) | 140 | 250 |
-| HT (heads) | 160 | 250 |
-| Auf Haven | 180 | 270 |
-
-## Avoidability Formula (Monster → Player)
-
-**Source:** Client code extraction (iPippy, MapleLegends forum), confirmed on Royals by jamin
-**Accessed:** 2026-03-22
-**Forum threads:**
-- [MapleLegends avoidability formula](https://forum.maplelegends.com/index.php?threads/maplelegends-avoidability-formula.26694/)
-- [Royals avoidability question](https://royals.ms/forum/threads/avoidability-question.174715/)
-- [HTP vs Avoidability Analysis](https://forum.maplelegends.com/index.php?threads/htp-vs-mon-avoidability-analysis.27333/)
-
-### Dodge formula
-
-Pre-BB formula for physical (touch) damage:
+## Avoidability & Dodge (Pre-BB, Physical Touch)
+Sources: iPippy extraction ([MapleLegends 26694](https://forum.maplelegends.com/index.php?threads/maplelegends-avoidability-formula.26694/), [HTP analysis](https://forum.maplelegends.com/index.php?threads/htp-vs-mon-avoidability-analysis.27333/)), confirmed on Royals by jamin ([174715](https://royals.ms/forum/threads/avoidability-question.174715/)).
 
 ```
-effectiveAvoid = avoid - max(0, monsterLevel - charLevel) / 2
-dodgeRate = effectiveAvoid / (4.5 * monsterAccuracy)
+avoid = 0.5 * totalLUK + 0.25 * totalDEX + equipmentAvoid   (totalStat = floor(base * mw) + gear)
+dodgeRate = max(0, avoid - max(0, mobLvl - charLvl) / 2) / (4.5 * mobAcc)
 ```
+Clamps: non-thieves `[2%, 80%]`, thieves `[5%, 95%]`.
+Unmodeled: magic dodge (`10/9 - acc / (0.9 * avoid)`); possible pirate-specific avoid formulas (Bucc `0.225*STR + 0.25*DEX`, Corsair `0.5*LUK + 0.125*DEX`, needs in-game check).
 
-Class-specific caps:
-- Non-thieves: [2%, 80%]
-- Thieves (NL, Shadower): [5%, 95%]
-
-### Avoidability calculation
-
-The `avoid` input to the dodge formula is computed from stats, not the character
-window display stat:
-
-```
-avoid = 0.5 × totalLUK + 0.25 × totalDEX + equipmentAvoid
-```
-
-Where `totalStat = floor(baseStat × mwMultiplier) + gearStat`.
-
-**Used in:** `packages/engine/src/knockback.ts` (`computeAvoidability`)
-
-### Per-class avoidability (default endgame builds)
-
-Computed at MW20 with standard gear budget. Equipment avoid ~30 for all classes
-(Zhelm innate, shoes/cape/earring).
-
-| Class | Avoid | Dodge @ ACC 250 | Key stat |
-|-------|------:|----------------:|----------|
-| Night Lord | ~785 | ~70% | LUK primary |
-| Shadower | ~789 | ~70% | LUK primary |
-| Bowmaster / Marksman | ~385 | ~34% | DEX primary |
-| Corsair | ~382 | ~34% | DEX primary |
-| Warriors | ~80 | ~7% | Low LUK/DEX |
-| Buccaneer | ~80 | ~7% | STR primary, low LUK/DEX |
-| Mages | ~117 | ~10% | Gear LUK from secondary |
-
-Thief classes benefit most — their LUK primary gives 700+ avoid. DEX-primary
-classes (archers, Corsair) also gain significantly. Warriors and Buccaneer
-see minimal impact.
-
-**Previous incorrect formula:** The codebase previously used
-`floor(sqrt(avoid)) - floor(sqrt(accuracy))` from SouthPerry's "[BB] All Known
-Formulas" thread — this is a post-Big Bang formula, not applicable to
-MapleRoyals (v62/pre-BB).
-
-**Not yet modeled:** Magic attack dodge uses a different formula:
-`magicDodge = 10/9 - accuracy / (0.9 * avoid)`.
-
-**Possible refinement:** Pirate classes may use a different avoid formula
-(Bucc: `0.225×STR + 0.25×DEX`, Corsair: `0.5×LUK + 0.125×DEX` per
-MapleLegends analysis). Currently using the standard formula for all classes.
-If the pirate-specific formulas are correct, Bucc avoid would increase
-significantly (~396 from STR primary) while Corsair would decrease (~56 from
-halved DEX coefficient). Needs in-game verification.
-
-## Battleship KB Interaction
-
-**Source:** [Corsairs' Battleship](https://royals.ms/forum/threads/corsairs-battleship.112382/), [Comprehensive Corsair Guide](https://royals.ms/forum/threads/a-comprehensive-corsair-guide.122934/)
-**Accessed:** 2026-03-02
-
-Battleship has NO stance/KB resistance. Corsair in Battleship mode gets
-knocked back like any unprotected class. Additionally, the ship takes
-damage from boss attacks and can be destroyed (90s cooldown to remount).
-
-Not modeled: ship destruction downtime (would require additional mechanics).
-
-## Model Constants
-
-Based on the above research:
-
-```
-DEFAULT_KB_RECOVERY  = 0.5   // burst skill recovery (seconds)
-CHANNEL_WIND_UP      = 0.2   // extra wind-up for channeled skills (seconds)
-BOSS_ATTACK_INTERVAL = 1.5   // representative endgame boss (seconds)
-BOSS_ACCURACY        = 250   // representative endgame boss accuracy
-```
-
-### Expected DPS Loss (at default boss settings)
-
-Includes avoidability-based dodge. Dodge reduces the effective KB rate for
-all classes, with the largest impact on thieves (70% dodge) and archers (34%).
-
-| Class | Defense | Dodge | Burst Loss | Channel Loss |
-|-------|---------|------:|-----------|-------------|
-| Warriors (90% stance) | Power Stance | ~7% | ~3% | — |
-| Bucc Barrage+Demo (i-frame) | i-frame + Stance | ~7% | ~0% | — |
-| Shadower (40% shifter) | Shifter + dodge | ~70% | ~6% | — |
-| Night Lord (30% shifter) | Shifter + dodge | ~70% | ~7% | — |
-| Archers (no defense) | Dodge only | ~34% | ~22% | ~31% |
-| Corsair (no defense) | Dodge only | ~34% | ~22% | ~22% |
-| Mages (no defense) | Dodge only | ~10% | ~33% | — |
+| Class | Avoid (~30 eq) | Dodge @250 | Burst Loss | Channel Loss |
+|-------|---------------:|-----------:|-----------:|-------------:|
+| Night Lord (30% shifter) | ~785 | ~70% | ~7% | — |
+| Shadower (40% shifter) | ~789 | ~70% | ~6% | — |
+| BM / MM | ~385 | ~34% | ~22% | ~31% |
+| Corsair | ~382 | ~34% | ~22% | ~22% |
+| Warriors (90% stance) | ~80 | ~7% | ~3% | — |
+| Buccaneer (i-frame + stance) | ~80 | ~7% | ~0% | — |
+| Mages | ~117 | ~10% | ~33% | — |
