@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   findOptimalParty,
   computeBuffAttribution,
+  type PartySimulationOptions,
   type PartySimulationResult,
   type Party,
 } from '@metra/engine';
@@ -12,6 +13,7 @@ import { colors } from '../theme.js';
 
 interface PartyTierListProps {
   onLoadParty: (members: { className: string }[]) => void;
+  simOptions?: PartySimulationOptions;
 }
 
 function getDisplayName(slug: string): string {
@@ -179,7 +181,7 @@ function VirtualizedBars({
   );
 }
 
-export function PartyTierList({ onLoadParty }: PartyTierListProps) {
+export function PartyTierList({ onLoadParty, simOptions }: PartyTierListProps) {
   const [expandedRank, setExpandedRank] = useState<number | null>(null);
   const [maxDuplicates, setMaxDuplicates] = useState<number | undefined>(2);
   const [showAll, setShowAll] = useState(false);
@@ -194,19 +196,20 @@ export function PartyTierList({ onLoadParty }: PartyTierListProps) {
         6,
         { excluded, ...(maxDuplicates !== undefined ? { maxDuplicates } : {}) },
         100_000,
+        simOptions,
       );
       return opt.topParties;
     } catch {
       return [];
     }
-  }, [classDataMap, builds, maxDuplicates]);
+  }, [classDataMap, builds, maxDuplicates, simOptions]);
 
   const expandedAttribution = useMemo(() => {
     if (expandedRank === null || expandedRank > topParties.length) return null;
     const party = topParties[expandedRank - 1];
     const p: Party = { name: '', members: party.members.map((m) => ({ className: m.className })) };
-    return computeBuffAttribution(p, classDataMap, builds, gameData);
-  }, [expandedRank, topParties, classDataMap, builds]);
+    return computeBuffAttribution(p, classDataMap, builds, gameData, simOptions);
+  }, [expandedRank, topParties, classDataMap, builds, simOptions]);
 
   if (topParties.length === 0) {
     return <div className="py-6 text-center text-sm text-text-dim">No party compositions found</div>;

@@ -120,6 +120,8 @@ describe('usePartySimulation', () => {
       bundleMocks.gameData,
       6,
       { excluded: ['hero-axe', 'hero-st', 'paladin-bw'] },
+      10,
+      undefined,
     );
     expect(engineMocks.findOptimalParty).toHaveBeenNthCalledWith(
       2,
@@ -128,6 +130,8 @@ describe('usePartySimulation', () => {
       bundleMocks.gameData,
       6,
       { excluded: ['bowmaster', 'marksman', 'bucc', 'hero-axe', 'hero-st', 'paladin-bw'] },
+      10,
+      undefined,
     );
   });
 
@@ -160,6 +164,7 @@ describe('usePartySimulation', () => {
       bundleMocks.discoveredData.classDataMap,
       bundleMocks.discoveredData.builds,
       bundleMocks.gameData,
+      undefined,
     );
     expect(options).toEqual([
       { className: 'bowmaster', partyDpsDelta: 300, newTotalDps: 1300 },
